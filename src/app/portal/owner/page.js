@@ -92,7 +92,7 @@ export default function OwnerPortalPage() {
                 <div style={{ background: '#0f172a', color: '#fff', borderRadius: 20, padding: '1.5rem 2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
                     <div>
                         <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Bharat Properties · Owner Console</div>
-                        <h1 style={{ margin: '4px 0 0', fontSize: '1.5rem', fontWeight: 800 }}>Namaste, {overview?.ownerName || 'Property Owner'}</h1>
+                        <h1 style={{ margin: '4px 0 0', fontSize: '1.5rem', fontWeight: 800, color: '#ffffff' }}>Namaste, {overview?.ownerName || 'Property Owner'}</h1>
                     </div>
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                         {Array.isArray(session?.rolesAvailable) && session.rolesAvailable.includes('tenant') && (

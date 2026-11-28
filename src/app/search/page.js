@@ -136,6 +136,7 @@ function SearchContent() {
             <SearchResults
                 properties={propertiesWithHandlers}
                 searchTerm={q}
+                intent={intentFilter}
                 onPropertySelect={handleSelectProperty}
             />
         </div>

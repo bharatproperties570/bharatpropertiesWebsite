@@ -1,6 +1,7 @@
 import React from 'react';
 import Image from 'next/image';
-import { Heart, Phone, MapPin, MessageCircle, Plus } from 'lucide-react';
+import { Heart, Phone, MapPin, MessageCircle, Plus, Building2 } from 'lucide-react';
+import RentalTrustBadges from './RentalTrustBadges';
 
 const PropertyListItem = ({ property, onClick }) => {
     return (
@@ -25,18 +26,36 @@ const PropertyListItem = ({ property, onClick }) => {
             <div style={{
                 width: '35%',
                 position: 'relative',
-                minHeight: '100%'
+                minHeight: '240px',
+                backgroundColor: '#f1f5f9'
             }}>
-                <Image
-                    src={property.image}
-                    alt={property.title || 'Property listing'}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 35vw"
-                    style={{
-                        objectFit: 'cover'
-                    }}
-                    loading="lazy"
-                />
+                {property.image ? (
+                    <Image
+                        src={property.image}
+                        alt={property.title || 'Property listing'}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 35vw"
+                        style={{
+                            objectFit: 'cover'
+                        }}
+                        loading="lazy"
+                    />
+                ) : (
+                    <div style={{
+                        width: '100%',
+                        height: '100%',
+                        background: 'linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '10px',
+                        color: '#94a3b8'
+                    }}>
+                        <Building2 size={44} strokeWidth={1.5} />
+                        <span style={{ fontSize: '0.7rem', fontWeight: 800, letterSpacing: '0.1em', color: '#64748b' }}>IMAGE COMING SOON</span>
+                    </div>
+                )}
 
 
 
@@ -106,6 +125,10 @@ const PropertyListItem = ({ property, onClick }) => {
                             </div>
                         </div>
                     </div>
+
+                    {(property.isRental || property.rentalTrust) && (
+                        <RentalTrustBadges rentalTrust={property.rentalTrust} compact />
+                    )}
 
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                         Experience luxury living with this stunning {property.beds} BHK property in {typeof property.location === 'object' ? property.location.city : property.location}.

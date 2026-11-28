@@ -81,6 +81,17 @@ export function validateEnvironment(env = process.env) {
     results.optional.push({ name: 'CRM_API_BASE_URL', status: 'OK' });
   }
 
+  // CRM_PORTAL_API_BASE_URL: optional, if set must be https and not localhost
+  const portalBaseUrl = env.CRM_PORTAL_API_BASE_URL?.trim();
+  if (!portalBaseUrl) {
+    results.optional.push({ name: 'CRM_PORTAL_API_BASE_URL', status: 'OK', note: 'Unset (derives /api/portal from CRM_API_BASE_URL)' });
+  } else if (!portalBaseUrl.startsWith('https://') || portalBaseUrl.includes('localhost') || portalBaseUrl.includes('127.0.0.1')) {
+    results.optional.push({ name: 'CRM_PORTAL_API_BASE_URL', status: 'INVALID', reason: 'If set, must start with https:// and must not point to localhost' });
+    results.hasErrors = true;
+  } else {
+    results.optional.push({ name: 'CRM_PORTAL_API_BASE_URL', status: 'OK' });
+  }
+
   // NEXT_PUBLIC_GA_ID
   if (env.NEXT_PUBLIC_GA_ID?.trim()) {
     results.optional.push({ name: 'NEXT_PUBLIC_GA_ID', status: 'OK' });

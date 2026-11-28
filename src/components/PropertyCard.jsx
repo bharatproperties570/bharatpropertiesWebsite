@@ -215,11 +215,36 @@ const PropertyCard = ({ property, onClick }) => {
                     <span>{property.location ? (typeof property.location === 'object' ? property.location.city || 'Unknown' : property.location) : 'Unknown'}</span>
                 </div>
 
-                {/* Future Feature: Appreciation Indicator */}
-                <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ color: 'var(--color-emerald)', fontWeight: 700 }}>↑ +12%</span>
-                    <span style={{ color: 'var(--color-text-muted)' }}>Est. 5-yr growth</span>
-                </div>
+                {property.isRental || property.rentalTrust ? (
+                    <div style={{ marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                            {property.rentalTrust?.hasActiveMandate && (
+                                <span style={{ backgroundColor: '#dbeafe', color: '#1e40af', fontSize: '0.7rem', fontWeight: 800, padding: '3px 8px', borderRadius: '999px' }}>
+                                    Verified Mandate
+                                </span>
+                            )}
+                            {property.rentalTrust?.physicalInspectionPassed && (
+                                <span style={{ backgroundColor: '#dcfce7', color: '#166534', fontSize: '0.7rem', fontWeight: 800, padding: '3px 8px', borderRadius: '999px' }}>
+                                    Inspected
+                                </span>
+                            )}
+                            {property.rentalTrust?.liveHeartbeatHealthy && (
+                                <span style={{ backgroundColor: '#ecfeff', color: '#0e7490', fontSize: '0.7rem', fontWeight: 800, padding: '3px 8px', borderRadius: '999px' }}>
+                                    72h Live Available
+                                </span>
+                            )}
+                        </div>
+                        <div style={{ padding: '0.6rem 0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                            Deposit: <strong style={{ color: 'var(--color-primary)' }}>₹{Number(property.rentalTrust?.securityDeposit || 0).toLocaleString('en-IN')}</strong>
+                            {property.rentalTrust?.preferredTenantType ? ` · Preferred: ${property.rentalTrust.preferredTenantType}` : ''}
+                        </div>
+                    </div>
+                ) : (
+                    <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ color: 'var(--color-emerald)', fontWeight: 700 }}>↑ +12%</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>Est. 5-yr growth</span>
+                    </div>
+                )}
 
                 <div style={{
                     display: 'flex',

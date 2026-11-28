@@ -361,6 +361,12 @@ export const mapDealToProperty = (deal) => {
         : null;
 
     const safeRemarks = typeof deal.remarks === 'string' ? deal.remarks.trim() : '';
+    const resolvedIntentStr = typeof intent === 'object' ? (intent?.lookup_value || intent?.name || 'Sell') : String(intent || 'Sell');
+    const isRentalIntent = /^(rent|lease)$/i.test(resolvedIntentStr) || Boolean(deal.rentalTrust);
+    const rawRentOrPrice = deal.rentalTrust?.monthlyRent || deal.financialDetails?.monthlyRent || deal.price || deal.quotePrice || 0;
+    const displayPrice = isRentalIntent && rawRentOrPrice > 0
+        ? `${formatPrice(rawRentOrPrice)} / mo`
+        : formatPrice(deal.price || deal.quotePrice);
 
     return {
         id: deal._id,
@@ -370,7 +376,9 @@ export const mapDealToProperty = (deal) => {
                (blockString || deal.propertyType || 'Property') + 
                (cleanProjectName ? ` at ${cleanProjectName}` : ''),
         unitName: deal.websiteMetadata?.title || blockString || cleanProjectName || 'Property',
-        price: formatPrice(deal.price || deal.quotePrice),
+        price: displayPrice,
+        isRental: isRentalIntent,
+        rentalTrust: deal.rentalTrust || null,
         location: { 
             city: deal.locationDetails?.city?.lookup_value || deal.locationDetails?.city || deal.location || deal.address?.city || 'Unknown',
             display: `${cleanProjectName || blockString || 'Property'}`,
@@ -397,7 +405,7 @@ export const mapDealToProperty = (deal) => {
         unitType: deal.unitType?.lookup_value || deal.unitType || deal.inventoryId?.unitType?.lookup_value || deal.inventoryId?.unitType || deal.inventoryInfo?.unitType?.lookup_value || deal.inventoryInfo?.unitType || 'Ordinary',
         width: deal.width || deal.inventoryId?.width || deal.inventoryId?.frontage || deal.inventoryInfo?.width || deal.inventoryInfo?.frontage || '',
         length: deal.length || deal.inventoryId?.length || deal.inventoryId?.depth || deal.inventoryInfo?.length || deal.inventoryInfo?.depth || '',
-        intent: intent,
+        intent: resolvedIntentStr,
         availableString: availableString,
         description: (deal.websiteMetadata?.description && 
                        deal.websiteMetadata.description !== 'Check out this new property listing at Bharat Properties.' && 
@@ -514,9 +522,21 @@ const mapProjectToWebProject = (project) => {
     };
 };
 
-export const fetchListings = async () => {
+export const fetchListings = async (filters = {}) => {
     try {
-        const endpoint = isServer ? '/listings?all=1' : '/listings?limit=200';
+        const params = new URLSearchParams();
+        if (isServer && !filters.intent) {
+            params.set('all', '1');
+        } else {
+            params.set('limit', String(filters.limit || 200));
+        }
+        if (filters.intent) params.set('intent', filters.intent);
+        if (filters.furnishing) params.set('furnishing', filters.furnishing);
+        if (filters.tenantPreference) params.set('tenantPreference', filters.tenantPreference);
+        if (filters.minRent) params.set('minRent', String(filters.minRent));
+        if (filters.maxRent) params.set('maxRent', String(filters.maxRent));
+        const qs = params.toString();
+        const endpoint = `/listings${qs ? `?${qs}` : ''}`;
         const response = await getWithRetry(endpoint);
         const deals = response.data?.data || [];
         return deals.map(mapDealToProperty).filter(Boolean);

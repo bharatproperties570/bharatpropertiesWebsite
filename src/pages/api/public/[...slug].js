@@ -101,6 +101,8 @@ export default async function handler(req, res) {
   } else if (method === 'POST') {
     if (slugArray.length === 1 && ALLOWED_POST_SINGLE.has(slugArray[0])) {
       isAllowed = true;
+    } else if (slugArray.length === 3 && slugArray[0] === 'portfolios' && slugArray[2] === 'request-visit') {
+      isAllowed = true;
     }
   }
 

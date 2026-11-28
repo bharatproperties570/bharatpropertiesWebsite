@@ -40,7 +40,11 @@ const ConsultationForm = ({ onClose }) => {
         city: '',
         remarks: '',
         dueDate: new Date().toISOString().split('T')[0],
-        dueTime: '12:00'
+        dueTime: '12:00',
+        intent: 'Buy',
+        preferredRentMax: '',
+        tenantType: 'Family',
+        moveInDate: ''
     });
 
     const [submitted, setSubmitted] = useState(false);
@@ -389,6 +393,39 @@ const ConsultationForm = ({ onClose }) => {
                                 }
                             </select>
                         </div>
+                    </div>
+
+                    {/* Requirement Intent + Rental Preferences */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem', marginBottom: '1.5rem', padding: '1rem', borderRadius: '14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <div>
+                            <label style={labelStyles}>Looking To</label>
+                            <select name="intent" value={formData.intent} onChange={handleChange} style={inputStyles}>
+                                <option value="Buy">Buy Property</option>
+                                <option value="Rent">Rent Residential</option>
+                                <option value="Lease">Commercial Lease</option>
+                            </select>
+                        </div>
+                        {['Rent', 'Lease'].includes(formData.intent) && (
+                            <>
+                                <div>
+                                    <label style={labelStyles}>Max Monthly Budget (₹)</label>
+                                    <input type="number" name="preferredRentMax" placeholder="e.g. 40000" value={formData.preferredRentMax} onChange={handleChange} style={inputStyles} />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Tenant Profile</label>
+                                    <select name="tenantType" value={formData.tenantType} onChange={handleChange} style={inputStyles}>
+                                        <option value="Family">Family</option>
+                                        <option value="Working Professional">Working Professional</option>
+                                        <option value="Company/Corporate">Corporate</option>
+                                        <option value="Bachelor">Bachelor</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Target Move-In Date</label>
+                                    <input type="date" name="moveInDate" value={formData.moveInDate} onChange={handleChange} style={inputStyles} />
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     {/* Location Section */}

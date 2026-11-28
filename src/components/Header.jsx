@@ -253,6 +253,13 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                         </div>
                     )}
                     <Link
+                        href="/search?intent=Rent"
+                        className="nav-link"
+                        style={navLinkStyles}
+                    >
+                        Rentals
+                    </Link>
+                    <Link
                         href="/about"
                         style={navLinkStyles}
                         className="nav-link"
@@ -278,6 +285,21 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                         style={navLinkStyles}
                     >
                         Contact
+                    </Link>
+                    <Link
+                        href="/portal/login"
+                        className="nav-link"
+                        style={{
+                            ...navLinkStyles,
+                            padding: '0.45rem 0.95rem',
+                            borderRadius: '50px',
+                            border: isScrolled ? '1px solid rgba(15, 23, 42, 0.2)' : '1px solid rgba(255, 255, 255, 0.45)',
+                            fontSize: '0.82rem',
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                        }}
+                    >
+                        Owner / Tenant Portal
                     </Link>
                     <button
                         onClick={onBookConsultation}
@@ -369,6 +391,8 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                     gap: '1rem'
                 }}>
                     <Link href="/#featured" onClick={() => setIsMobileMenuOpen(false)}>Properties</Link>
+                    <Link href="/search?intent=Rent" onClick={() => setIsMobileMenuOpen(false)}>Verified Rentals</Link>
+                    <Link href="/portal/login" onClick={() => setIsMobileMenuOpen(false)} style={{ fontWeight: 700, color: '#1d4ed8' }}>Owner / Tenant Portal</Link>
                     <Link
                         href="/about"
                         onClick={(e) => {

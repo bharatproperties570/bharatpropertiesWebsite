@@ -127,7 +127,12 @@ export function validateLeadPayload(body = {}) {
       activityType: validActivity,
       remarks: sanitizedRemarks,
       projectName: sanitizedProject,
-      city: sanitizedCity
+      city: sanitizedCity,
+      intent: sanitizeText(body.intent || '', 30),
+      tenantType: sanitizeText(body.tenantType || '', 40),
+      moveInDate: body.moveInDate ? sanitizeText(body.moveInDate, 20) : undefined,
+      preferredRentMax: body.preferredRentMax ? Number(body.preferredRentMax) : (body.maxMonthlyBudget ? Number(body.maxMonthlyBudget) : undefined),
+      preferredRentMin: body.preferredRentMin ? Number(body.preferredRentMin) : undefined
     }
   };
 }
@@ -181,6 +186,14 @@ export function validatePropertyPayload(body = {}) {
       phone: normalizedPhone,
       email: sanitizedEmail,
       availableFor: validIntent,
+      intent: validIntent,
+      monthlyRent: body.monthlyRent ? Number(body.monthlyRent) : undefined,
+      securityDeposit: body.securityDeposit ? Number(body.securityDeposit) : undefined,
+      maintenanceCharges: body.maintenanceCharges ? Number(body.maintenanceCharges) : undefined,
+      furnishingStatus: body.furnishingStatus ? sanitizeText(body.furnishingStatus, 40) : undefined,
+      preferredTenantType: body.preferredTenantType ? sanitizeText(body.preferredTenantType, 40) : undefined,
+      lockInMonths: body.lockInMonths ? Number(body.lockInMonths) : undefined,
+      petAllowed: body.petAllowed !== undefined ? Boolean(body.petAllowed) : undefined,
       description: sanitizeText(body.description || body.remarks || '', 2000)
     }
   };

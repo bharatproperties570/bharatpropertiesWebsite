@@ -192,6 +192,16 @@ export default async function handler(req, res) {
       res.setHeader('Set-Cookie', setCookies);
     }
 
+    const respContentType = (response.headers.get('content-type') || '').toLowerCase();
+    if (!respContentType.includes('application/json')) {
+      const buf = Buffer.from(await response.arrayBuffer());
+      if (respContentType) res.setHeader('Content-Type', response.headers.get('content-type'));
+      const disp = response.headers.get('content-disposition');
+      if (disp) res.setHeader('Content-Disposition', disp);
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(response.status).send(buf);
+    }
+
     const data = await response.json().catch(() => ({ success: false, message: 'Invalid upstream response' }));
     return res.status(response.status).json(data);
   } catch (error) {

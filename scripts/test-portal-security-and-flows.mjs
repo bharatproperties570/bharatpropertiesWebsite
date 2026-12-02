@@ -6,6 +6,8 @@ import { portalApi, getPortalSession, clearPortalSession } from '../src/services
 import { mapDealToProperty } from '../src/services/crmService.js';
 import { validateLeadPayload, validatePropertyPayload } from '../src/lib/formValidation.js';
 
+import nextConfig from '../next.config.js';
+
 function createMockRes() {
   const res = {
     statusCode: 200,
@@ -19,6 +21,10 @@ function createMockRes() {
       return this;
     },
     json(payload) {
+      this.body = payload;
+      return this;
+    },
+    send(payload) {
       this.body = payload;
       return this;
     }
@@ -42,6 +48,14 @@ test('Portal BFF enforces route allowlist, origin/CSRF protection, cookie forwar
     if (req.url === '/api/portal/owner/overview' && req.headers.authorization === 'Bearer expired') {
       res.writeHead(401, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ success: false, message: 'Portal session expired' }));
+      return;
+    }
+    if (req.url.includes('/documents/') && req.url.endsWith('/download')) {
+      res.writeHead(200, {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': 'attachment; filename="kyc-pan.pdf"'
+      });
+      res.end(Buffer.from('%PDF-1.4\n%test\n'));
       return;
     }
     res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -120,7 +134,7 @@ test('Portal BFF enforces route allowlist, origin/CSRF protection, cookie forwar
     }, logoutRes);
     assert.equal(logoutRes.statusCode, 200);
 
-    // 6. KYC document download route allowed through BFF allowlist
+    // 6. KYC binary document download streams raw buffer & headers through BFF allowlist
     const dlRes = createMockRes();
     await handler({
       method: 'GET',
@@ -128,6 +142,10 @@ test('Portal BFF enforces route allowlist, origin/CSRF protection, cookie forwar
       headers: { host: 'www.bharatproperties.co', authorization: 'Bearer jwt123' }
     }, dlRes);
     assert.equal(dlRes.statusCode, 200);
+    assert.equal(dlRes.headers['content-type'], 'application/pdf');
+    assert.equal(dlRes.headers['content-disposition'], 'attachment; filename="kyc-pan.pdf"');
+    assert.ok(Buffer.isBuffer(dlRes.body));
+    assert.equal(dlRes.body.toString('utf8'), '%PDF-1.4\n%test\n');
 
     // 7. Expired session returns clean 401
     const expRes = createMockRes();
@@ -254,4 +272,11 @@ test('Public listing trust badges & rental lead validation reject unverified/inc
 
   const badProp = validatePropertyPayload({ fullName: 'Owner', phone: '999', intent: 'Rent', monthlyRent: -5 });
   assert.equal(badProp.isValid, false);
+});
+
+test('Next config maps /owner-portal and /tenant-portal aliases cleanly without 404', async () => {
+  const redirects = await nextConfig.redirects();
+  assert.ok(Array.isArray(redirects));
+  assert.ok(redirects.some((r) => r.source === '/owner-portal' && r.destination === '/portal/owner'));
+  assert.ok(redirects.some((r) => r.source === '/tenant-portal' && r.destination === '/portal/tenant'));
 });

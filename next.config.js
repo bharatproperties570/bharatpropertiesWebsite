@@ -50,6 +50,16 @@ export default {
         destination: '/blog/first-time-home-buyer-guide-everything-you-need-to-know',
         permanent: true,
       },
+      {
+        source: '/owner-portal',
+        destination: '/portal/owner',
+        permanent: false,
+      },
+      {
+        source: '/tenant-portal',
+        destination: '/portal/tenant',
+        permanent: false,
+      },
     ];
   },
   async headers() {

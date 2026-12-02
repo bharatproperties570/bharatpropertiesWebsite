@@ -280,3 +280,22 @@ test('Next config maps /owner-portal and /tenant-portal aliases cleanly without 
   assert.ok(redirects.some((r) => r.source === '/owner-portal' && r.destination === '/portal/owner'));
   assert.ok(redirects.some((r) => r.source === '/tenant-portal' && r.destination === '/portal/tenant'));
 });
+
+test('mapDealToProperty unwraps populated Lookup objects on sizeLabel, propertyType, facing and location', () => {
+  const mapped = mapDealToProperty({
+    _id: '6ad1dd8ff4aa20f48dfb6d36',
+    sizeLabel: { _id: '69a000000000000000000001', lookup_type: 'Size', lookup_value: '250 Sq.Yd.' },
+    propertyType: { _id: '69a000000000000000000002', lookup_type: 'PropertyType', lookup_value: 'Plot' },
+    unitType: { _id: '69a000000000000000000003', lookup_type: 'UnitType', lookup_value: 'Corner' },
+    status: { _id: '69a000000000000000000004', lookup_type: 'Status', lookup_value: 'Available' },
+    locationDetails: { city: { _id: '69a000000000000000000005', lookup_type: 'City', lookup_value: 'Kurukshetra' } },
+    propertyDetails: { facing: { _id: '69a000000000000000000006', lookup_type: 'Facing', lookup_value: 'North-East' } }
+  });
+  assert.equal(typeof mapped.sizeLabel, 'string');
+  assert.equal(mapped.sizeLabel, '250 Sq.Yd.');
+  assert.equal(mapped.propertyType, 'Plot');
+  assert.equal(mapped.unitType, 'Corner');
+  assert.equal(mapped.status, 'Available');
+  assert.equal(mapped.location.city, 'Kurukshetra');
+  assert.equal(mapped.technical.facing, 'North-East');
+});

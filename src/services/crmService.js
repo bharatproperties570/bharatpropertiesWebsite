@@ -55,6 +55,20 @@ crmApi.interceptors.request.use(config => {
     return Promise.reject(error);
 });
 
+// Helper to safely extract string text from populated CRM Lookup objects or raw values
+const resolveLookupText = (val, fallback = '') => {
+    if (val == null) return fallback;
+    let str = '';
+    if (typeof val === 'object') {
+        str = String(val.lookup_value || val.name || val.label || val.title || '');
+    } else {
+        str = String(val);
+    }
+    str = str.trim();
+    if (!str || /^[0-9a-fA-F]{24}$/.test(str)) return fallback;
+    return str;
+};
+
 // Helper to flatten measurement objects (e.g. {value, unit} or {amount, unit})
 const flattenMeasurement = (measure, defaultUnit = '') => {
     if (!measure) return '';
@@ -270,30 +284,17 @@ export const mapDealToProperty = (deal) => {
         ...resolvedVideos.map(url => ({ type: 'video', url, description: getVideoDescription(url) }))
     ];
 
-    const intent = deal.intent || 'Sell';
-    const rawCategory = typeof deal.category === 'object' && deal.category !== null
-        ? (deal.category.lookup_value || deal.category.name || '')
-        : (deal.category || '');
-    const category = /^[0-9a-fA-F]{24}$/.test(rawCategory) ? '' : rawCategory;
+    const resolvedIntentStr = resolveLookupText(deal.intent, 'Sell');
+    const category = resolveLookupText(deal.category);
+    const subCat = resolveLookupText(deal.subCategory);
+    const propertyType = resolveLookupText(deal.propertyType, 'Residential');
+    const sizeLabel = resolveLookupText(deal.sizeLabel) || resolveLookupText(deal.unitSpecification?.sizeLabel);
 
-    const rawSubCat = typeof deal.subCategory === 'object' && deal.subCategory !== null
-        ? (deal.subCategory.lookup_value || deal.subCategory.name || '')
-        : (deal.subCategory || '');
-    const subCat = /^[0-9a-fA-F]{24}$/.test(rawSubCat) ? '' : rawSubCat;
+    const availableString = `Available For ${resolvedIntentStr}`.trim();
 
-    const rawPropType = typeof deal.propertyType === 'object' && deal.propertyType !== null
-        ? (deal.propertyType.lookup_value || deal.propertyType.name || '')
-        : (deal.propertyType || '');
-    const propertyType = /^[0-9a-fA-F]{24}$/.test(rawPropType) ? '' : (rawPropType || 'Residential');
-
-    const rawSizeLabel = deal.sizeLabel || deal.unitSpecification?.sizeLabel || '';
-    const sizeLabel = /^[0-9a-fA-F]{24}$/.test(rawSizeLabel) ? '' : rawSizeLabel;
-    
-    const availableString = `Available For ${intent}`.trim();
-
-    const rawProjectName = deal.projectName || '';
-    const cleanProjectName = /^[0-9a-fA-F]{24}$/.test(rawProjectName) ? '' : rawProjectName;
-    const blockString = deal.block && deal.block !== 'N/A' ? deal.block : '';
+    const cleanProjectName = resolveLookupText(deal.projectName);
+    const rawBlock = resolveLookupText(deal.block);
+    const blockString = rawBlock && rawBlock !== 'N/A' ? rawBlock : '';
 
     // Compute dynamic high-fidelity Built-up parameters from CRM DB
     const floorsMap = {};
@@ -361,7 +362,6 @@ export const mapDealToProperty = (deal) => {
         : null;
 
     const safeRemarks = typeof deal.remarks === 'string' ? deal.remarks.trim() : '';
-    const resolvedIntentStr = typeof intent === 'object' ? (intent?.lookup_value || intent?.name || 'Sell') : String(intent || 'Sell');
     const isRentalIntent = /^(rent|lease)$/i.test(resolvedIntentStr) || Boolean(deal.rentalTrust);
     const rawRentOrPrice = deal.rentalTrust?.monthlyRent || deal.financialDetails?.monthlyRent || deal.price || deal.quotePrice || 0;
     const displayPrice = isRentalIntent && rawRentOrPrice > 0
@@ -373,20 +373,20 @@ export const mapDealToProperty = (deal) => {
         slug: deal.websiteMetadata?.slug || deal._id,
         title: deal.websiteMetadata?.title || 
                (deal.propertyDetails?.bhk ? `${deal.propertyDetails.bhk} BHK ` : '') + 
-               (blockString || deal.propertyType || 'Property') + 
+               (blockString || propertyType || 'Property') + 
                (cleanProjectName ? ` at ${cleanProjectName}` : ''),
         unitName: deal.websiteMetadata?.title || blockString || cleanProjectName || 'Property',
         price: displayPrice,
         isRental: isRentalIntent,
         rentalTrust: deal.rentalTrust || null,
         location: { 
-            city: deal.locationDetails?.city?.lookup_value || deal.locationDetails?.city || deal.location || deal.address?.city || 'Unknown',
+            city: resolveLookupText(deal.locationDetails?.city) || resolveLookupText(deal.location) || resolveLookupText(deal.address?.city, 'Unknown'),
             display: `${cleanProjectName || blockString || 'Property'}`,
-            address: deal.address?.address || deal.locationDetails?.city?.lookup_value || deal.location || '',
-            street: deal.address?.street || '',
-            locality: deal.locationDetails?.locality?.lookup_value || deal.locationDetails?.locality || deal.address?.locality || '',
-            state: /^[0-9a-fA-F]{24}$/.test(deal.locationDetails?.state?.lookup_value || deal.locationDetails?.state || deal.address?.state || '') ? 'Haryana' : (deal.locationDetails?.state?.lookup_value || deal.locationDetails?.state || deal.address?.state || 'Haryana'),
-            country: /^[0-9a-fA-F]{24}$/.test(deal.address?.country || '') ? 'India' : (deal.address?.country || 'India'),
+            address: resolveLookupText(deal.address?.address) || resolveLookupText(deal.locationDetails?.city) || resolveLookupText(deal.location),
+            street: resolveLookupText(deal.address?.street),
+            locality: resolveLookupText(deal.locationDetails?.locality) || resolveLookupText(deal.address?.locality),
+            state: resolveLookupText(deal.locationDetails?.state) || resolveLookupText(deal.address?.state, 'Haryana'),
+            country: resolveLookupText(deal.address?.country, 'India'),
             zip: deal.address?.zip || ''
         },
         beds: String(deal.propertyDetails?.bhk || '0'),
@@ -396,15 +396,15 @@ export const mapDealToProperty = (deal) => {
         image: deal.websiteMetadata?.featuredImage ? fixDriveUrl(deal.websiteMetadata.featuredImage) : (resolvedImages[0] || null),
         images: resolvedImages,
         media: media,
-        status: deal.status || 'Available',
+        status: resolveLookupText(deal.status, 'Available'),
         type: propertyType,
         propertyType: propertyType,
         category: category || 'Residential',
         subCategory: subCat,
         sizeLabel: sizeLabel || flattenMeasurement(deal.size, deal.sizeUnit || 'Sq.Ft') || 'Area on Request',
-        unitType: deal.unitType?.lookup_value || deal.unitType || deal.inventoryId?.unitType?.lookup_value || deal.inventoryId?.unitType || deal.inventoryInfo?.unitType?.lookup_value || deal.inventoryInfo?.unitType || 'Ordinary',
-        width: deal.width || deal.inventoryId?.width || deal.inventoryId?.frontage || deal.inventoryInfo?.width || deal.inventoryInfo?.frontage || '',
-        length: deal.length || deal.inventoryId?.length || deal.inventoryId?.depth || deal.inventoryInfo?.length || deal.inventoryInfo?.depth || '',
+        unitType: resolveLookupText(deal.unitType) || resolveLookupText(deal.inventoryId?.unitType) || resolveLookupText(deal.inventoryInfo?.unitType, 'Ordinary'),
+        width: resolveLookupText(deal.width) || resolveLookupText(deal.inventoryId?.width) || resolveLookupText(deal.inventoryId?.frontage) || resolveLookupText(deal.inventoryInfo?.width) || resolveLookupText(deal.inventoryInfo?.frontage),
+        length: resolveLookupText(deal.length) || resolveLookupText(deal.inventoryId?.length) || resolveLookupText(deal.inventoryId?.depth) || resolveLookupText(deal.inventoryInfo?.length) || resolveLookupText(deal.inventoryInfo?.depth),
         intent: resolvedIntentStr,
         availableString: availableString,
         description: (deal.websiteMetadata?.description && 
@@ -423,9 +423,9 @@ export const mapDealToProperty = (deal) => {
         technical: {
             floorNumber: deal.propertyDetails?.floorNumber || 'N/A',
             totalFloors: deal.propertyDetails?.totalFloors || 'N/A',
-            facing: deal.propertyDetails?.facing || 'N/A',
-            direction: deal.propertyDetails?.direction || 'N/A',
-            roadWidth: deal.propertyDetails?.roadWidth || 'N/A',
+            facing: resolveLookupText(deal.propertyDetails?.facing, 'N/A'),
+            direction: resolveLookupText(deal.propertyDetails?.direction, 'N/A'),
+            roadWidth: resolveLookupText(deal.propertyDetails?.roadWidth, 'N/A'),
             age: deal.propertyDetails?.ageOfProperty || 'New',
             registration: deal.priceDetails?.registrationCharges || 'Extra',
             maintenance: deal.priceDetails?.maintenanceCharges || 'N/A'
@@ -433,8 +433,8 @@ export const mapDealToProperty = (deal) => {
         // Old field mappings for compatibility
         unitNo: deal.unitNo || deal.inventoryId?.unitNo || deal.inventoryInfo?.unitNo || 'N/A',
         
-        ownership: deal.propertyDetails?.ownership || 'Freehold',
-        stage: deal.status || 'Available',
+        ownership: resolveLookupText(deal.propertyDetails?.ownership, 'Freehold'),
+        stage: resolveLookupText(deal.status, 'Available'),
         rawPrice: deal.price || deal.quotePrice || 0,
         transactionType: deal.transactionType || 'Full White',
         flexiblePercentage: flexiblePercentage,
@@ -484,19 +484,19 @@ const mapProjectToWebProject = (project) => {
         images: projectImages,
         image: project.websiteMetadata?.featuredImage || projectImages.find(img => img.category === 'Main')?.url || (projectImages[0] ? projectImages[0].url : null),
         featuredImage: project.websiteMetadata?.featuredImage || projectImages.find(img => img.category === 'Main')?.url || (projectImages[0] ? projectImages[0].url : null),
-        status: project.status?.lookup_value || project.status || 'Under Construction',
-        location: project.address?.city?.lookup_value || project.address?.city || project.locationSearch || 'Unknown',
+        status: resolveLookupText(project.status, 'Under Construction'),
+        location: resolveLookupText(project.address?.city) || resolveLookupText(project.locationSearch, 'Unknown'),
         landArea: flattenMeasurement(project.landArea, project.landAreaUnit || 'Acres'),
         totalBlocks: project.totalBlocks || 0,
         totalFloors: project.totalFloors || 0,
         totalUnits: project.totalUnits || 0,
         launchDate: project.launchDate,
         expectedCompletion: project.expectedCompletionDate,
-        category: Array.isArray(project.category) ? project.category.map(c => c.lookup_value || c).join(', ') : (project.category?.lookup_value || project.category || 'Real Estate'),
-        subCategory: Array.isArray(project.subCategory) ? project.subCategory.map(s => s.lookup_value || s) : [],
-        parkingType: Array.isArray(project.parkingType) ? project.parkingType.map(p => p.lookup_value || p) : (project.parkingType?.lookup_value ? [project.parkingType.lookup_value] : []),
+        category: Array.isArray(project.category) ? project.category.map(c => resolveLookupText(c)).filter(Boolean).join(', ') : (resolveLookupText(project.category, 'Real Estate')),
+        subCategory: Array.isArray(project.subCategory) ? project.subCategory.map(s => resolveLookupText(s)).filter(Boolean) : [],
+        parkingType: Array.isArray(project.parkingType) ? project.parkingType.map(p => resolveLookupText(p)).filter(Boolean) : (resolveLookupText(project.parkingType) ? [resolveLookupText(project.parkingType)] : []),
         unitSizes: project.pricing?.unitPrices?.map(u => ({ 
-            label: `${u.subCategory || ''} - ${flattenMeasurement(u.size)}`.replace(/^ - /, ''),
+            label: `${resolveLookupText(u.subCategory)} - ${flattenMeasurement(u.size)}`.replace(/^ - /, ''),
             price: formatPrice(u.price) 
         })) || [],
         description: project.websiteMetadata?.description || project.description,
@@ -508,10 +508,10 @@ const mapProjectToWebProject = (project) => {
         deals: (project.associatedDeals || []).map(mapDealToProperty),
         address: {
             ...project.address,
-            city: project.address?.city?.lookup_value || project.address?.city || '',
-            locality: project.address?.locality?.lookup_value || project.address?.locality || '',
-            state: project.address?.state?.lookup_value || project.address?.state || '',
-            country: project.address?.country?.lookup_value || project.address?.country || ''
+            city: resolveLookupText(project.address?.city),
+            locality: resolveLookupText(project.address?.locality),
+            state: resolveLookupText(project.address?.state),
+            country: resolveLookupText(project.address?.country)
         },
         seo: {
             title: project.websiteMetadata?.metaTitle,

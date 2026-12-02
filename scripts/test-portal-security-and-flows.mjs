@@ -206,6 +206,9 @@ test('portalService handles OTP, magic links, role switcher, 401 expiry auto-cle
     assert.equal(verified.portalRole, 'owner');
     assert.equal(getPortalSession().token, 'tok-owner');
 
+    const exitResp = await portalApi.respondExitSettlement('ex-1', { action: 'Acknowledged', remarks: 'Confirmed' });
+    assert.equal(exitResp.ok, true);
+
     const switched = await portalApi.switchRole('tenant');
     assert.equal(switched.portalRole, 'tenant');
     assert.equal(getPortalSession().token, 'tok-tenant');

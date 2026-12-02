@@ -195,6 +195,21 @@ export default function TenantPortalPage() {
                         {kycCases.map((k) => (
                             <div key={k._id} style={{ ...subCard, marginBottom: 10 }}>
                                 <div><strong>{k.kycNumber || 'KYC Case'}</strong> · Overall: <strong>{k.overallStatus}</strong> ({k.documents?.length || 0} docs)</div>
+                                {(k.documents || []).length > 0 && (
+                                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                                        {k.documents.map((doc) => (
+                                            <a
+                                                key={doc._id}
+                                                href={`/api/portal/tenant/kyc/${k._id}/documents/${doc._id}/download`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                style={{ ...actionBtn('#334155'), textDecoration: 'none', fontSize: '0.74rem', padding: '4px 9px' }}
+                                            >
+                                                Download {doc.title || doc.docCategory} ({doc.verificationStatus || 'Pending'})
+                                            </a>
+                                        ))}
+                                    </div>
+                                )}
                                 <form
                                     onSubmit={(e) => {
                                         e.preventDefault();
@@ -258,6 +273,34 @@ export default function TenantPortalPage() {
                         )}
                     </section>
                 </div>
+
+                {(overview?.exitSettlements || []).length > 0 && (
+                    <section style={card}>
+                        <h2 style={secTitle}><ShieldCheck size={18} color="#0f766e" /> Deposit Exit Settlements ({overview.exitSettlements.length})</h2>
+                        <div style={{ display: 'grid', gap: 10 }}>
+                            {overview.exitSettlements.map((ex) => (
+                                <div key={ex._id} style={{ ...subCard, display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                                    <div>
+                                        <strong>{ex.settlementNumber || 'Exit Settlement'}</strong> · {ex.propertyId?.projectName || 'Property'} {ex.propertyId?.unitNo || ''} · Status: <strong>{ex.status}</strong>
+                                        <div style={muted}>
+                                            Deposit Held: ₹{Number(ex.securityDepositHeldInLedger || 0).toLocaleString('en-IN')} · Approved Deductions: ₹{Number(ex.totalApprovedDeductions ?? ex.totalProposedDeductions ?? 0).toLocaleString('en-IN')} · Net Refund: ₹{Number(ex.netRefundToTenant || 0).toLocaleString('en-IN')}
+                                        </div>
+                                    </div>
+                                    {['Proposed', 'Owner Approved'].includes(ex.status) && (
+                                        <div style={{ display: 'flex', gap: 8 }}>
+                                            <button type="button" onClick={() => runAction(`ex_ack_${ex._id}`, () => portalApi.respondExitSettlement(ex._id, { action: 'Acknowledged', remarks: 'Confirmed via Tenant Portal' }), 'Exit settlement acknowledged')} style={actionBtn('#16a34a')}>
+                                                Acknowledge Refund
+                                            </button>
+                                            <button type="button" onClick={() => runAction(`ex_dsp_${ex._id}`, () => portalApi.respondExitSettlement(ex._id, { action: 'Disputed', disputedAmount: Number(ex.totalProposedDeductions || 0), disputeReason: 'Requested deduction review via Tenant Portal' }), 'Exit deduction dispute submitted')} style={actionBtn('#dc2626')}>
+                                                Dispute Deduction
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                )}
             </div>
         </div>
     );

@@ -263,10 +263,16 @@ export default function OwnerPortalPage() {
 
                     <section style={card}>
                         <h2 style={secTitle}><Landmark size={18} color="#0f766e" /> Payout Bank Profile (Masked & Audited)</h2>
-                        {bankProfile?.coolingEndsAt && new Date(bankProfile.coolingEndsAt) > new Date() && (
+                        {!bankProfile?.coolingWaivedAt && bankProfile?.coolingEndsAt && new Date(bankProfile.coolingEndsAt) > new Date() && (
                             <div style={{ ...alertStyle('#fffbeb', '#92400e', '#fde68a'), marginBottom: 12 }}>
                                 <AlertTriangle size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
                                 24h security cooling guard active until {new Date(bankProfile.coolingEndsAt).toLocaleString('en-IN')}.
+                            </div>
+                        )}
+                        {bankProfile?.coolingWaivedAt && bankProfile?.verificationStatus === 'Verified' && (
+                            <div style={{ ...alertStyle('#f0fdf4', '#166534', '#bbf7d0'), marginBottom: 12 }}>
+                                <CheckCircle2 size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                                Cooling window independently waived — verified payout destination ready for settlements.
                             </div>
                         )}
                         <form

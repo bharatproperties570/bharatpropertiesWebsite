@@ -10,7 +10,7 @@
  * an Upstash Redis or Vercel KV adapter via `createKvRateLimiter()`.
  */
 
-import { getValidatedClientIp } from './ipUtils';
+import { getValidatedClientIp } from './ipUtils.js';
 
 export class InMemoryRateLimitStore {
   constructor() {

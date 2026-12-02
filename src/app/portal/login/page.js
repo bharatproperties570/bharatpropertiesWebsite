@@ -22,7 +22,7 @@ export default function PortalLoginPage() {
         try {
             const res = await portalApi.requestOtp(identifier.trim(), portalRole || undefined);
             setChannelInfo(res);
-            setPortalRole(res.portalRole || portalRole || 'owner');
+            setPortalRole(res.portalRole || portalRole);
             setStep('verify');
         } catch (err) {
             setError(err.message || 'Unable to send OTP. Ensure your mobile/email is registered with Bharat Properties.');

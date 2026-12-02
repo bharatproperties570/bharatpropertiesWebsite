@@ -1,8 +1,8 @@
 /* global process */
-import { getSiteUrl, IS_PRODUCTION } from '../../../lib/env';
-import { leadSubmissionLimiter, publicApiLimiter } from '../../../lib/rateLimit';
-import { getValidatedClientIp } from '../../../lib/ipUtils';
-import { sanitizeText } from '../../../lib/formValidation';
+import { getSiteUrl, IS_PRODUCTION } from '../../../lib/env.js';
+import { leadSubmissionLimiter, publicApiLimiter } from '../../../lib/rateLimit.js';
+import { getValidatedClientIp } from '../../../lib/ipUtils.js';
+import { sanitizeText } from '../../../lib/formValidation.js';
 
 export const config = {
   api: {
@@ -66,6 +66,7 @@ function isAllowedPortalRoute(method, slug) {
     if (slug.length === 2 && a === 'owner' && ['overview', 'statements', 'bank-profile'].includes(b)) return true;
     if (slug.length === 3 && a === 'owner' && b === 'statements' && SAFE_OBJECT_ID.test(c)) return true;
     if (slug.length === 2 && a === 'tenant' && b === 'overview') return true;
+    if (slug.length === 6 && a === 'tenant' && b === 'kyc' && SAFE_OBJECT_ID.test(c) && d === 'documents' && SAFE_OBJECT_ID.test(e) && slug[5] === 'download') return true;
     return false;
   }
 
@@ -74,7 +75,7 @@ function isAllowedPortalRoute(method, slug) {
   }
 
   if (method === 'POST') {
-    if (slug.length === 2 && a === 'auth' && ['request-otp', 'verify-otp', 'verify-magic-link', 'switch-role'].includes(b)) {
+    if (slug.length === 2 && a === 'auth' && ['request-otp', 'verify-otp', 'verify-magic-link', 'switch-role', 'logout'].includes(b)) {
       return true;
     }
     if (a === 'owner') {
@@ -117,9 +118,22 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: 'Portal endpoint not found' });
   }
 
+  const isPublicAuth = slugArray.length === 2 && slugArray[0] === 'auth' && ['request-otp', 'verify-otp', 'verify-magic-link'].includes(slugArray[1]);
+  const cookieHeader = req.headers.cookie || '';
+  const hasCookieSession = cookieHeader.includes('bp_portal_session=');
+  const authHeader = req.headers.authorization;
+
   if (method !== 'GET') {
     if (!isSameOrigin(req)) {
       return res.status(403).json({ error: 'Cross-origin request forbidden' });
+    }
+    if (!isPublicAuth && hasCookieSession && !authHeader) {
+      const csrfHeader = req.headers['x-csrf-token'];
+      const csrfCookieMatch = cookieHeader.match(/(?:^|;\s*)bp_portal_csrf=([^;]+)/);
+      const csrfCookie = csrfCookieMatch ? decodeURIComponent(csrfCookieMatch[1]) : null;
+      if (!csrfCookie || !csrfHeader || csrfCookie !== csrfHeader) {
+        return res.status(403).json({ error: 'Invalid or missing portal CSRF token' });
+      }
     }
     const contentType = req.headers['content-type'] || '';
     if (!contentType.toLowerCase().includes('application/json')) {
@@ -141,7 +155,6 @@ export default async function handler(req, res) {
   const slugPath = '/' + slugArray.map(encodeURIComponent).join('/');
   const upstreamUrl = `${getPortalApiBaseUrl()}${slugPath}`;
   const clientIp = getValidatedClientIp(req);
-  const authHeader = req.headers.authorization;
   const apiKey = process.env.CRM_API_KEY || '';
 
   // Sanitize lightweight string fields at edge while preserving structured portal payloads
@@ -154,6 +167,8 @@ export default async function handler(req, res) {
     'Content-Type': 'application/json',
     Accept: 'application/json',
     ...(authHeader ? { Authorization: authHeader } : {}),
+    ...(cookieHeader ? { Cookie: cookieHeader } : {}),
+    ...(req.headers['x-csrf-token'] ? { 'x-csrf-token': String(req.headers['x-csrf-token']) } : {}),
     ...(apiKey ? { 'X-API-KEY': apiKey } : {}),
     ...(clientIp ? { 'X-Client-IP': clientIp } : {})
   };
@@ -169,6 +184,13 @@ export default async function handler(req, res) {
       signal: controller.signal
     });
     clearTimeout(timeoutId);
+
+    const setCookies = typeof response.headers.getSetCookie === 'function'
+      ? response.headers.getSetCookie()
+      : (response.headers.get('set-cookie') ? [response.headers.get('set-cookie')] : []);
+    if (setCookies.length > 0) {
+      res.setHeader('Set-Cookie', setCookies);
+    }
 
     const data = await response.json().catch(() => ({ success: false, message: 'Invalid upstream response' }));
     return res.status(response.status).json(data);

@@ -93,7 +93,7 @@ export default function TenantPortalPage() {
                             </button>
                         )}
                         <button type="button" onClick={loadOverview} style={topBtn('#334155')}><RefreshCw size={15} /> Refresh</button>
-                        <button type="button" onClick={() => { clearPortalSession(); router.push('/portal/login'); }} style={topBtn('#dc2626')}><LogOut size={15} /> Sign Out</button>
+                        <button type="button" onClick={async () => { await portalApi.logout().catch(() => {}); router.push('/portal/login'); }} style={topBtn('#dc2626')}><LogOut size={15} /> Sign Out</button>
                     </div>
                 </div>
 

@@ -25,18 +25,30 @@ export function clearPortalSession() {
     setPortalSession(null);
 }
 
+function readPortalCsrfCookie() {
+    if (typeof document === 'undefined') return null;
+    const match = document.cookie.match(/(?:^|;\s*)bp_portal_csrf=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
 async function portalRequest(method, path, body = null) {
     const session = getPortalSession();
+    const csrf = readPortalCsrfCookie();
     const res = await fetch(`/api/portal${path}`, {
         method,
+        credentials: 'include',
         headers: {
             'Content-Type': 'application/json',
-            ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {})
+            ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {}),
+            ...(csrf ? { 'x-csrf-token': csrf } : {})
         },
         ...(body !== null && method !== 'GET' ? { body: JSON.stringify(body) } : {})
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok || payload.success === false) {
+        if (res.status === 401 && !path.startsWith('/auth/')) {
+            clearPortalSession();
+        }
         const err = new Error(payload.message || payload.error || `Request failed (${res.status})`);
         err.status = res.status;
         err.payload = payload;
@@ -62,6 +74,13 @@ export const portalApi = {
         const data = await portalRequest('POST', '/auth/switch-role', { portalRole });
         setPortalSession({ token: data.token, portalRole: data.portalRole, rolesAvailable: data.rolesAvailable, contactId: data.contactId });
         return data;
+    },
+    logout: async () => {
+        try {
+            await portalRequest('POST', '/auth/logout', {});
+        } finally {
+            clearPortalSession();
+        }
     },
     getMe: () => portalRequest('GET', '/me'),
 

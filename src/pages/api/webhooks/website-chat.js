@@ -59,7 +59,7 @@ export default async function handler(req, res) {
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (apiKey && !sanitizedMessage.includes('User provided contact info')) {
-      const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const geminiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
       const systemText =
         'You are a helpful real estate assistant for Bharat Properties serving Kurukshetra, Mohali, Chandigarh, Panchkula, Zirakpur, Kharar, and New Chandigarh. Answer concisely and responsibly without inventing RERA numbers, property counts, prices, or guaranteed returns.';
 
@@ -69,7 +69,10 @@ export default async function handler(req, res) {
       try {
         const response = await fetch(geminiUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemText }] },
             contents: [{ role: 'user', parts: [{ text: sanitizedMessage }] }],

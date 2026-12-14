@@ -137,18 +137,9 @@ const BlogSection = () => {
                             fontSize: '1rem',
                             fontWeight: 700,
                             textDecoration: 'none',
-                            transition: 'all 0.3s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = 'var(--color-primary)';
-                            e.currentTarget.style.color = 'var(--color-primary)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = '#E2E8F0';
-                            e.currentTarget.style.color = '#0F172A';
                         }}
                     >
-                        View All News & Blogs
+                        View All Guides &amp; Articles
                     </Link>
                 </div>
             </div>

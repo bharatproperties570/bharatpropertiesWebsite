@@ -68,7 +68,7 @@ const NewsCard = ({ news }) => {
                     {tag}
                 </span>
                 <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <Clock size={12} /> {new Date(news.pubDate).toLocaleDateString()}
+                    <Clock size={12} /> {news.pubDate ? new Date(news.pubDate).toLocaleDateString('en-IN') : 'Official Portal'}
                 </span>
             </div>
 

@@ -15,6 +15,7 @@
  */
 
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
+const CONFIDENTIAL_RE = /^confidential$/i;
 
 export function resolveLookupText(val, fallback = '') {
   if (val === null || val === undefined) return fallback;
@@ -25,16 +26,21 @@ export function resolveLookupText(val, fallback = '') {
     str = String(val);
   }
   str = str.trim();
-  if (!str || OBJECT_ID_RE.test(str)) return fallback;
+  if (!str || OBJECT_ID_RE.test(str) || CONFIDENTIAL_RE.test(str)) return fallback;
   return str;
 }
 
 const pickLookupValue = (val) => {
   if (val === null || val === undefined) return undefined;
-  if (typeof val === 'string' || typeof val === 'number') return val;
+  if (typeof val === 'string' || typeof val === 'number') {
+    const trimmed = String(val).trim();
+    if (!trimmed || CONFIDENTIAL_RE.test(trimmed)) return undefined;
+    return typeof val === 'number' ? val : trimmed;
+  }
   if (typeof val === 'object') {
     const text = val.lookup_value || val.name || val.label || val.title;
-    return text ? String(text).trim() : undefined;
+    const trimmed = text ? String(text).trim() : '';
+    return trimmed && !CONFIDENTIAL_RE.test(trimmed) ? trimmed : undefined;
   }
   return undefined;
 };
@@ -239,6 +245,22 @@ export function sanitizePublicListing(raw) {
     videos: sanitizeMediaList(raw.videos),
     inventoryVideos: sanitizeMediaList(raw.inventoryVideos),
     inventoryId: sanitizedInventory,
+    rentalTrust:
+      raw.rentalTrust && typeof raw.rentalTrust === 'object'
+        ? {
+            hasActiveMandate: Boolean(raw.rentalTrust.hasActiveMandate),
+            mandateStatus: typeof raw.rentalTrust.mandateStatus === 'string' ? raw.rentalTrust.mandateStatus : null,
+            physicalInspectionPassed: Boolean(raw.rentalTrust.physicalInspectionPassed),
+            legalOwnershipVerified: Boolean(raw.rentalTrust.legalOwnershipVerified),
+            liveHeartbeatHealthy: Boolean(raw.rentalTrust.liveHeartbeatHealthy),
+            monthlyRent: raw.rentalTrust.monthlyRent ?? null,
+            securityDeposit: raw.rentalTrust.securityDeposit ?? null,
+            maintenanceCharges: raw.rentalTrust.maintenanceCharges ?? 0,
+            preferredTenantType: typeof raw.rentalTrust.preferredTenantType === 'string' ? raw.rentalTrust.preferredTenantType : 'Any',
+            availableFrom: raw.rentalTrust.availableFrom ?? null,
+            furnishingStatus: pickLookupValue(raw.rentalTrust.furnishingStatus) || null,
+          }
+        : undefined,
     publishedAt: raw.publishedAt,
     updatedAt: raw.updatedAt,
     createdAt: raw.createdAt,
@@ -324,7 +346,7 @@ export function sanitizePublicProject(raw) {
     blocks: sanitizedBlocks,
     pricing: sanitizedPricing,
     brochure: typeof raw.brochure === 'string' ? raw.brochure : undefined,
-    floorPlans: Array.isArray(raw.floorPlans) ? raw.floorPlans.filter((f) => typeof f === 'string') : undefined,
+    floorPlans: sanitizeMediaList(raw.floorPlans),
     approvedBanks: Array.isArray(raw.approvedBanks) ? raw.approvedBanks.filter((b) => typeof b === 'string') : undefined,
     associatedDeals: Array.isArray(raw.associatedDeals)
       ? raw.associatedDeals.map(sanitizePublicListing).filter(Boolean)

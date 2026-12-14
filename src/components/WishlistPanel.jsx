@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Heart, X, ArrowRight, Trash2 } from 'lucide-react';
 import { useGlobal } from '../context/GlobalContext';

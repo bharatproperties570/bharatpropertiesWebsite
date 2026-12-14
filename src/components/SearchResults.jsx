@@ -195,7 +195,7 @@ const SearchResults = ({ properties, searchTerm, onPropertySelect }) => {
                                             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                                         >
                                             <div style={{ width: '100px', height: '100px', flexShrink: 0, borderRadius: '12px', overflow: 'hidden' }}>
-                                                <img src={p.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                <img src={p.image} alt={p.title || 'Property preview'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                             </div>
                                             <div style={{ flex: 1 }}>
                                                 <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.4rem', color: '#1e293b' }}>{p.title}</h4>

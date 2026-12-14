@@ -9,8 +9,8 @@ To achieve defence-in-depth at the source, the following upstream updates are re
 ## 1. Replace Field Blacklists with Explicit Public Allowlists
 
 ### Current Risk
-- `getListings` omits explicit exclusion of `inventoryInfo` in `$project`, which can forward nested owner, contact, or internal inventory metadata.
-- `getListingBySlug` and `getProjectBySlug` rely on negative projections / blacklists rather than positive field allowlists. New CRM schema fields added later (such as `internalNotes`, `negotiationNotes`, `dealScore`, `documents`, `siteVisitCount`, `visits`, `stageHistory`, `auditLog`, `commission`, `assignedTo`, `createdBy`, `updatedBy`, `associatedContact`, `owners`, `owner`, `ownerPhone`, `flexiblePercentage`) risk accidental exposure.
+- `getListings` (`limit = 10` default, no `inventoryInfo: 0` in final `$project`) still exposes `inventoryInfo`, `dealScore`, `remarks`, and `documents` unless stripped downstream.
+- `getListingBySlug` and `getProjectBySlug` rely on negative projections / blacklists rather than positive field allowlists. Additionally, `getProjectBySlug` explicitly selects `documents` in its `associatedDeals` query, and `getProjects` omits `updatedAt`. New CRM schema fields added later risk accidental exposure unless replaced with a positive allowlist.
 
 ### Required Upstream Change
 Switch `$project` stages in `getListings`, `getListingBySlug`, `getProjects`, `getProjectBySlug`, and `getAvailableUnits` to an **explicit positive projection allowlist** containing only website-approved public fields:

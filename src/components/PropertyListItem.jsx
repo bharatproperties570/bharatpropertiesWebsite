@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import { Heart, Phone, MapPin, MessageCircle, Plus } from 'lucide-react';
 

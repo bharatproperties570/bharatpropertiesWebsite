@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState, useRef } from 'react';
 import { Star, Send, CheckCircle, X } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';

@@ -32,13 +32,14 @@ import {
 import { getReraRegistrations } from '../src/lib/rera.js';
 import { buildSitemapEntries } from '../src/lib/sitemapBuilder.js';
 import {
+    resolveLookupText,
     sanitizeProxyResponse,
     sanitizePublicListing,
     sanitizePublicProject,
 } from '../src/lib/crmPublicAllowlist.js';
 import { mapDealToProperty, mapProjectToWebProject } from '../src/services/crmService.js';
 import { sanitizeProxyQuery } from '../src/lib/proxyUtils.js';
-import { validateLeadPayload } from '../src/lib/formValidation.js';
+import { validateLeadPayload, validatePropertyPayload } from '../src/lib/formValidation.js';
 
 describe('City Allowlist & Slug Validation', () => {
     it('restricts CITY_DATA strictly to the 7 approved priority cities', () => {
@@ -342,6 +343,41 @@ describe('CRM Public Field Allowlist & Security Boundary', () => {
         assert.equal(proxyFiltered.data.length, 1);
         assert.equal(proxyFiltered.data[0].remarks, undefined);
     });
+
+    it('sanitizes project associatedDeals, preserves structured floorPlans & rentalTrust, and blocks Confidential leaks', () => {
+        assert.equal(resolveLookupText('Confidential', ''), '');
+        assert.equal(resolveLookupText('665f1a2b3c4d5e6f7a8b9c0d', 'Residential'), 'Residential');
+
+        const proj = sanitizePublicProject({
+            _id: 'proj1',
+            isPublished: true,
+            name: 'Aerocity Square',
+            floorPlans: [{ url: 'https://cdn.example.com/plan.pdf', title: '3 BHK Layout' }],
+            associatedDeals: [
+                {
+                    _id: 'deal1',
+                    isPublished: true,
+                    documents: [{ url: 'https://secret.example/kcc.pdf' }],
+                    remarks: 'Internal discount',
+                    owner: { name: 'Hidden Seller' },
+                    address: { address: 'Confidential', city: 'Mohali' },
+                    rentalTrust: {
+                        hasActiveMandate: true,
+                        physicalInspectionPassed: true,
+                        legalOwnershipVerified: true,
+                    },
+                },
+            ],
+        });
+
+        assert.equal(proj.floorPlans.length, 1);
+        assert.equal(proj.floorPlans[0].url, 'https://cdn.example.com/plan.pdf');
+        assert.equal(proj.associatedDeals[0].documents, undefined);
+        assert.equal(proj.associatedDeals[0].remarks, undefined);
+        assert.equal(proj.associatedDeals[0].owner, undefined);
+        assert.equal(proj.associatedDeals[0].address.address, undefined);
+        assert.equal(proj.associatedDeals[0].rentalTrust.legalOwnershipVerified, true);
+    });
 });
 
 describe('Proxy Query & Form Validation', () => {
@@ -353,7 +389,7 @@ describe('Proxy Query & Form Validation', () => {
         assert.ok(clean.includes('city=Kurukshetra'));
     });
 
-    it('validates lead payloads cleanly and catches honeypot spam', () => {
+    it('validates Indian & international concatenated mobile numbers, rental fields, and propertyType parity', () => {
         const spam = validateLeadPayload({ name: 'Bot', mobile: '9991333570', _gotcha: 'http://spam.example' });
         assert.equal(spam.isValid, false);
 
@@ -367,5 +403,31 @@ describe('Proxy Query & Form Validation', () => {
             _renderedAt: Date.now() - 5000,
         });
         assert.equal(valid.isValid, true);
+
+        const nriVisit = validateLeadPayload({
+            name: 'Riya Kapoor',
+            mobile: '+12125551234',
+            activityType: 'Site Visit',
+            intent: 'Rent',
+            preferredRentMax: 35000,
+            dueDate: '2026-12-20',
+            dueTime: '11:00',
+            _renderedAt: Date.now() - 5000,
+        });
+        assert.equal(nriVisit.isValid, true);
+        assert.equal(nriVisit.data.mobile, '+12125551234');
+        assert.equal(nriVisit.data.intent, 'Rent');
+
+        const prop = validatePropertyPayload({
+            projectName: 'Aerocity',
+            intent: 'Rent',
+            propertyType: 'Commercial',
+            monthlyRent: 45000,
+            contact: { name: 'Vikram Gill', mobile: '9991000570', city: 'Mohali' },
+            _renderedAt: Date.now() - 5000,
+        });
+        assert.equal(prop.isValid, true);
+        assert.equal(prop.data.propertyType, 'Commercial');
+        assert.equal(prop.data.monthlyRent, 45000);
     });
 });

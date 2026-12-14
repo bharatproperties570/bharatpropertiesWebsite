@@ -59,7 +59,7 @@ const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {}, defaultTab
     };
 
     return (
-        <section className="featured-deals-section">
+        <section id="featured" className="featured-deals-section">
             <div className="section-container">
                 <div className="section-header">
                     <h2 className="section-title">Exclusive Featured Deals</h2>

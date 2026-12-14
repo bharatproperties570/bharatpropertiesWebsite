@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import { Calculator, CheckCircle, Scale, ShieldCheck, Landmark } from 'lucide-react';
 

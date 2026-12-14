@@ -61,11 +61,19 @@ export function validateLeadPayload(body = {}) {
     errors.push('Full name must be at least 2 characters long.');
   }
 
-  const rawMobile = body.mobile || body.phone || '';
+  const rawMobile = String(body.mobile || body.phone || '').trim();
   const countryCode = sanitizeText(body.countryCode || '+91', 8);
-  const digitsOnly = String(rawMobile).replace(/\D/g, '');
-  const normalizedIndian = normalizeIndianPhone(rawMobile);
-  const cleanPhone = normalizedIndian || (digitsOnly.length >= 7 && digitsOnly.length <= 15 && countryCode !== '+91' ? `${countryCode}${digitsOnly}` : null);
+  const digitsOnly = rawMobile.replace(/\D/g, '');
+  const hasExplicitIntlPrefix = rawMobile.startsWith('+') && !rawMobile.startsWith('+91');
+  const normalizedIndian = hasExplicitIntlPrefix ? null : normalizeIndianPhone(rawMobile);
+  let cleanPhone = normalizedIndian;
+  if (!cleanPhone && digitsOnly.length >= 7 && digitsOnly.length <= 15) {
+    if (hasExplicitIntlPrefix) {
+      cleanPhone = `+${digitsOnly}`;
+    } else if (countryCode !== '+91') {
+      cleanPhone = `${countryCode}${digitsOnly}`;
+    }
+  }
   if (!cleanPhone) {
     errors.push('Please provide a valid mobile number.');
   }
@@ -110,6 +118,16 @@ export function validateLeadPayload(body = {}) {
       locationAddress: sanitizeText(body.locationAddress || '', 200),
       dueDate: body.dueDate && DATE_REGEX.test(String(body.dueDate)) ? String(body.dueDate) : undefined,
       dueTime: body.dueTime && TIME_REGEX.test(String(body.dueTime)) ? String(body.dueTime) : undefined,
+      ...(body.intent ? { intent: sanitizeText(body.intent, 40) } : {}),
+      ...(body.requirement ? { requirement: sanitizeText(body.requirement, 40) } : {}),
+      ...(body.tenantType ? { tenantType: sanitizeText(body.tenantType, 60) } : {}),
+      ...(body.preferredRentMin !== undefined && Number.isFinite(Number(body.preferredRentMin)) ? { preferredRentMin: Number(body.preferredRentMin) } : {}),
+      ...(body.preferredRentMax !== undefined && Number.isFinite(Number(body.preferredRentMax)) ? { preferredRentMax: Number(body.preferredRentMax) } : {}),
+      ...(body.leaseDurationMonths !== undefined && Number.isFinite(Number(body.leaseDurationMonths)) ? { leaseDurationMonths: Number(body.leaseDurationMonths) } : {}),
+      ...(body.moveInDate && DATE_REGEX.test(String(body.moveInDate)) ? { moveInDate: String(body.moveInDate) } : {}),
+      ...(body.hasPets !== undefined ? { hasPets: Boolean(body.hasPets) } : {}),
+      ...(body.vegetarianOnly !== undefined ? { vegetarianOnly: Boolean(body.vegetarianOnly) } : {}),
+      ...(body.parkingRequired !== undefined ? { parkingRequired: Boolean(body.parkingRequired) } : {}),
     },
   };
 }
@@ -166,6 +184,7 @@ export function validatePropertyPayload(body = {}) {
       unitNo: sanitizeText(body.unitNo || '', 40),
       intent: validIntent,
       availableFor: validIntent,
+      propertyType: sanitizeText(body.propertyType || 'Residential', 60),
       expectedPrice: sanitizeText(body.expectedPrice ?? '', 30),
       totalArea: sanitizeText(body.totalArea ?? '', 30),
       areaUnit: sanitizeText(body.areaUnit || 'Sq Yard', 24),
@@ -174,6 +193,16 @@ export function validatePropertyPayload(body = {}) {
       relationship: sanitizeText(body.relationship || '', 60),
       remarks: sanitizeText(body.remarks || body.description || '', 1500),
       description: sanitizeText(body.description || body.remarks || '', 1500),
+      ...(body.monthlyRent !== undefined && Number.isFinite(Number(body.monthlyRent)) ? { monthlyRent: Number(body.monthlyRent) } : {}),
+      ...(body.expectedRent !== undefined && Number.isFinite(Number(body.expectedRent)) ? { expectedRent: Number(body.expectedRent) } : {}),
+      ...(body.securityDeposit !== undefined && Number.isFinite(Number(body.securityDeposit)) ? { securityDeposit: Number(body.securityDeposit) } : {}),
+      ...(body.maintenanceCharges !== undefined && Number.isFinite(Number(body.maintenanceCharges)) ? { maintenanceCharges: Number(body.maintenanceCharges) } : {}),
+      ...(body.preferredTenantType ? { preferredTenantType: sanitizeText(body.preferredTenantType, 60) } : {}),
+      ...(body.availableFrom && DATE_REGEX.test(String(body.availableFrom)) ? { availableFrom: String(body.availableFrom) } : {}),
+      ...(body.furnishingStatus ? { furnishingStatus: sanitizeText(body.furnishingStatus, 60) } : {}),
+      ...(body.mandateType ? { mandateType: sanitizeText(body.mandateType, 40) } : {}),
+      ...(body.petAllowed !== undefined ? { petAllowed: Boolean(body.petAllowed) } : {}),
+      ...(body.parkingIncluded !== undefined ? { parkingIncluded: Boolean(body.parkingIncluded) } : {}),
       fullName: sanitizedName,
       phone: cleanPhone,
       email: sanitizedEmail,

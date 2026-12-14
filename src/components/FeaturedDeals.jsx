@@ -6,8 +6,8 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import './FeaturedDeals.css';
 
-const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {} }) => {
-    const [activeTab, setActiveTab] = useState('hot');
+const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {}, defaultTab = 'hot' }) => {
+    const [activeTab, setActiveTab] = useState(defaultTab);
     const [deals, setDeals] = useState(initialData);
     const [loading, setLoading] = useState(initialData.length === 0);
     const scrollRef = useRef(null);
@@ -22,8 +22,8 @@ const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {} }) => {
     const isFirstRender = useRef(true);
 
     useEffect(() => {
-        const { unitNumber, mobile, name } = ownerInfo || {};
-        
+        const unitNumber = ownerInfo?.unitNumber || '';
+
         if (isFirstRender.current && initialData && initialData.length > 0) {
             isFirstRender.current = false;
             return;
@@ -33,16 +33,9 @@ const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {} }) => {
             setLoading(true);
             try {
                 const data = await fetchFeaturedDeals(activeTab, city);
-                const hasFilter = unitNumber || mobile || name;
-                const filtered = hasFilter ? data.filter((deal) => {
-                    const dealUnit = deal.unitNumber || deal.unit || deal.unitNo || '';
-                    const dealMobile = deal.mobile || deal.contactMobile || '';
-                    const dealName = deal.contactName || deal.name || '';
-                    const matchUnit = unitNumber && String(dealUnit) === String(unitNumber);
-                    const matchMobile = mobile && String(dealMobile) === String(mobile);
-                    const matchName = name && String(dealName).toLowerCase() === String(name).toLowerCase();
-                    return matchUnit || matchMobile || matchName;
-                }) : data;
+                const filtered = unitNumber
+                    ? data.filter((deal) => String(deal.unitNumber || deal.unit || deal.unitNo || '') === String(unitNumber))
+                    : data;
                 setDeals(filtered);
             } catch (err) {
                 console.error('Failed to load featured deals', err);
@@ -52,7 +45,7 @@ const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {} }) => {
             }
         };
         loadDeals();
-    }, [activeTab, city, ownerInfo?.unitNumber, ownerInfo?.mobile, ownerInfo?.name]);
+    }, [activeTab, city, ownerInfo?.unitNumber]);
 
     const scroll = (direction) => {
         if (scrollRef.current) {
@@ -110,11 +103,10 @@ const FeaturedDeals = ({ city = '', initialData = [], ownerInfo = {} }) => {
                             <div className="deals-track" style={{ opacity: loading ? 0.6 : 1, transition: 'opacity 0.2s' }}>
                                 {deals.map((deal, index) => (
                                     <div key={deal.id || index} className="deal-card-wrapper">
-                                        <PropertyCard 
-                                            property={deal} 
-                                            onClick={() => router.push(`/property/${deal.slug || deal.id}`)}
+                                        <PropertyCard
+                                            property={deal}
+                                            onClick={() => router.push(`/property/${encodeURIComponent(deal.slug || deal.id)}`)}
                                         />
-                                        <a href={`/property/${deal.slug || deal.id}`} style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>{deal.title || 'View property'}</a>
                                     </div>
                                 ))}
                             </div>

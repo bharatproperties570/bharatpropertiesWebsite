@@ -20,14 +20,18 @@ import {
     AlertCircle
 } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
+import { BRANCHES } from '../lib/seo';
 import { submitLead, fetchProjects, fetchAvailableUnits, fetchPublicSettings } from '../services/crmService';
 
 const ConsultationForm = ({ onClose }) => {
+    const kkrAddress = BRANCHES[0].displayAddress;
+    const mohaliAddress = BRANCHES[1].displayAddress;
+
     const [formData, setFormData] = useState({
         activityType: 'Call',
         reason: 'Requirement',
         locationType: 'Kurukshetra Office',
-        locationAddress: 'Shop No 166, Sector 3, Huda Market, Kurukshetra',
+        locationAddress: kkrAddress,
         projectName: '',
         block: '',
         unitNumber: '',
@@ -159,9 +163,9 @@ const ConsultationForm = ({ onClose }) => {
         // Auto-update address for offices
         if (name === 'locationType') {
             if (value === 'Kurukshetra Office') {
-                newFormData.locationAddress = 'Shop No 166, Sector 3, Huda Market, Kurukshetra';
+                newFormData.locationAddress = kkrAddress;
             } else if (value === 'Mohali Office') {
-                newFormData.locationAddress = 'Airport Road, Sector 82 Industrial Area, Mohali';
+                newFormData.locationAddress = mohaliAddress;
             } else if (value === 'Virtual') {
                 newFormData.locationAddress = 'Meeting link will be shared via email/WhatsApp';
             }
@@ -447,11 +451,11 @@ const ConsultationForm = ({ onClose }) => {
                                                 <p style={{ fontSize: '0.8rem', color: '#64748b' }}>A meeting link will be generated and shared with the client.</p>
                                             </div>
                                         </div>
-                                    ) : (
+                                    ) : process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? (
                                         <>
                                             <img
-                                                src={`https://maps.googleapis.com/maps/api/staticmap?center=30.00,76.85&zoom=13&size=800x200&sensor=false&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'AIzaSyBd2gdMJVt5C_tgYqWoRbBiatzmevYdB9U'}`}
-                                                alt="Map Preview"
+                                                src={`https://maps.googleapis.com/maps/api/staticmap?center=30.00,76.85&zoom=13&size=800x200&sensor=false&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`}
+                                                alt="Office Location Map Preview"
                                                 style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.6 }}
                                             />
                                             <div style={{

@@ -4,7 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { MapPin, Info, X, AlertTriangle } from 'lucide-react';
 
 /* global process */
-const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'AIzaSyBd2gdMJVt5C_tgYqWoRbBiatzmevYdB9U';
+const MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
 
 const PropertyMapView = ({ properties = [], onPropertySelect, onClose, embedded = false }) => {
     const mapRef = useRef(null);
@@ -19,6 +19,10 @@ const PropertyMapView = ({ properties = [], onPropertySelect, onClose, embedded 
         let isMounted = true;
 
         const loadGoogleMaps = () => {
+            if (!MAPS_API_KEY) {
+                if (isMounted) setError('Interactive map preview requires a Google Maps API key.');
+                return;
+            }
             if (window.google?.maps?.Map) {
                 if (isMounted) setLibLoaded(true);
                 return;

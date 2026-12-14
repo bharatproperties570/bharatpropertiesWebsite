@@ -9,7 +9,7 @@ const ReviewsSection = ({ onLeaveFeedback, initialData = null }) => {
     const { setShowFeedbackModal } = useGlobal();
     const [reviews, setReviews] = useState(initialData?.reviews || []);
     const [stats, setStats] = useState({
-        rating: initialData?.rating || 5,
+        rating: initialData?.rating || 0,
         total: initialData?.totalReviews ?? (initialData?.reviews?.length || 0)
     });
     const [isLoading, setIsLoading] = useState(!initialData || !initialData.reviews?.length);
@@ -84,16 +84,20 @@ const ReviewsSection = ({ onLeaveFeedback, initialData = null }) => {
                     )}
                     
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '1.1rem', maxWidth: '600px', margin: '0 auto' }}>
-                        Real reflections of our commitment to excellence in the Kurukshetra real estate market.
+                        Verified feedback from buyers, families, and commercial clients across Kurukshetra and Mohali.
                     </p>
                 </div>
 
                 {/* Reviews Carousel */}
-                <div style={{ position: 'relative', minHeight: '300px' }}>
+                <div style={{ position: 'relative', minHeight: reviews.length > 0 || isLoading ? '240px' : 'auto' }}>
                     {isLoading ? (
-                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '300px', gap: '1rem' }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '240px', gap: '1rem' }}>
                             <Loader2 className="animate-spin" size={40} color="var(--color-primary)" />
                             <p style={{ color: 'var(--color-text-muted)' }}>Syncing latest reviews...</p>
+                        </div>
+                    ) : reviews.length === 0 ? (
+                        <div style={{ textAlign: 'center', padding: '1.5rem 1rem', color: 'var(--color-text-muted)' }}>
+                            <p style={{ margin: 0 }}>Worked with our Kurukshetra or Mohali office? Share your experience directly below.</p>
                         </div>
                     ) : (
                         <>

@@ -106,8 +106,8 @@ const PropertyListItem = ({ property, onClick }) => {
                     </div>
 
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.95rem', lineHeight: '1.5', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                        Experience luxury living with this stunning {property.beds} BHK property in {typeof property.location === 'object' ? property.location.city : property.location}.
-                        Features {property.baths} bathrooms, modern amenities, and a prime location.
+                        {property.description ||
+                            `${Number(property.beds) > 0 ? `${property.beds} BHK ` : ''}${property.subCategory || property.category || 'Property'} in ${typeof property.location === 'object' ? property.location.city || 'North India' : property.location || 'North India'}. Contact Bharat Properties for verified layout details and a site visit.`}
                     </p>
                 </div>
 
@@ -135,29 +135,37 @@ const PropertyListItem = ({ property, onClick }) => {
                         <Plus size={18} />
                         Compare
                     </button>
-                    <button style={{
-                        padding: '0.75rem',
-                        borderRadius: '8px',
-                        border: 'none',
-                        backgroundColor: 'var(--color-primary)',
-                        color: 'white',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '0.5rem',
-                        transition: 'background-color 0.2s'
-                    }}
-                        onMouseEnter={(e) => e.target.style.backgroundColor = 'var(--color-secondary)'}
-                        onMouseLeave={(e) => e.target.style.backgroundColor = 'var(--color-primary)'}
+                    <button
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            window.location.href = 'tel:+919991333570';
+                        }}
+                        style={{
+                            padding: '0.75rem',
+                            borderRadius: '8px',
+                            border: 'none',
+                            backgroundColor: 'var(--color-primary)',
+                            color: 'white',
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: '0.5rem',
+                            transition: 'background-color 0.2s'
+                        }}
                     >
                         <Phone size={18} />
                         Call Us
                     </button>
 
                     <button
-                        onClick={() => window.open('https://wa.me/919876543210?text=Hi, I am interested in this property', '_blank')}
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            window.open(`https://wa.me/919991333570?text=${encodeURIComponent(`Hi Bharat Properties, I am interested in ${property.title || 'this property'}`)}`, '_blank', 'noopener,noreferrer');
+                        }}
                         style={{
                             padding: '0.75rem',
                             borderRadius: '8px',

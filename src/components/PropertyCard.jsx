@@ -1,4 +1,5 @@
 import React from 'react';
+import Link from 'next/link';
 import { MapPin, Bed, Bath, Square, Plus, Heart, Building2 } from 'lucide-react';
 
 const PropertyCard = ({ property, onClick }) => {
@@ -159,64 +160,44 @@ const PropertyCard = ({ property, onClick }) => {
                     )}
                 </div>
 
-                {/* Sustainability Score Badge (Future Feature) */}
-                <div style={{
-                    position: 'absolute',
-                    bottom: '1rem',
-                    left: '1rem',
-                    display: 'flex',
-                    gap: '8px'
-                }}>
+                {(property.subCategory || property.category || property.type) && (
                     <div style={{
-                        backgroundColor: 'var(--color-emerald)',
-                        color: 'white',
-                        padding: '0.3rem 0.75rem',
-                        borderRadius: 'var(--radius-full)',
-                        fontSize: '0.7rem',
-                        fontWeight: 600,
+                        position: 'absolute',
+                        bottom: '1rem',
+                        left: '1rem',
                         display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px'
+                        gap: '8px'
                     }}>
-                        🌱 A+ Eco
-                    </div>
-                    {property.siteVisitCount !== undefined && (
                         <div style={{
-                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                            color: 'var(--color-primary)',
+                            backgroundColor: 'rgba(15, 23, 42, 0.85)',
+                            color: '#ffffff',
                             padding: '0.3rem 0.75rem',
                             borderRadius: 'var(--radius-full)',
-                            fontSize: '0.7rem',
-                            fontWeight: 700,
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '4px',
-                            boxShadow: 'var(--shadow-sm)'
+                            fontSize: '0.72rem',
+                            fontWeight: 600,
                         }}>
-                            👀 {property.siteVisitCount} Site Visits
+                            {property.subCategory || property.category || property.type}
                         </div>
-                    )}
-                </div>
+                    </div>
+                )}
             </div>
 
             <div style={{ padding: '1.75rem', flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem' }}>
                     <h3 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.35rem', color: 'var(--color-primary)', fontWeight: 700, lineHeight: 1.2 }}>
-                        <a href={`/property/${encodeURIComponent(property.slug || property.id)}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                        <Link
+                            href={`/property/${encodeURIComponent(property.slug || property.id)}`}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{ color: 'inherit', textDecoration: 'none' }}
+                        >
                             {property.title}
-                        </a>
+                        </Link>
                     </h3>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--color-text-muted)', fontSize: '0.95rem' }}>
-                    <MapPin size={16} />
-                    <span>{property.location ? (typeof property.location === 'object' ? property.location.city || 'Unknown' : property.location) : 'Unknown'}</span>
-                </div>
-
-                {/* Future Feature: Appreciation Indicator */}
-                <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ color: 'var(--color-emerald)', fontWeight: 700 }}>↑ +12%</span>
-                    <span style={{ color: 'var(--color-text-muted)' }}>Est. 5-yr growth</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.25rem', color: 'var(--color-text-muted)', fontSize: '0.95rem' }}>
+                    <MapPin size={16} aria-hidden="true" />
+                    <span>{locationStr !== 'Unknown' ? locationStr : 'Sector Details on Request'}</span>
                 </div>
 
                 <div style={{
@@ -229,14 +210,18 @@ const PropertyCard = ({ property, onClick }) => {
                     color: 'var(--color-text-main)',
                     fontWeight: 500
                 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Bed size={18} style={{ color: 'var(--color-text-muted)' }} />
-                        <span>{property.beds} <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>BHK</span></span>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <Bath size={18} style={{ color: 'var(--color-text-muted)' }} />
-                        <span>{property.baths} <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>Bath</span></span>
-                    </div>
+                    {Number(property.beds) > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <Bed size={18} style={{ color: 'var(--color-text-muted)' }} aria-hidden="true" />
+                            <span>{property.beds} <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>BHK</span></span>
+                        </div>
+                    )}
+                    {Number(property.baths) > 0 && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                            <Bath size={18} style={{ color: 'var(--color-text-muted)' }} aria-hidden="true" />
+                            <span>{property.baths} <span style={{ opacity: 0.6, fontSize: '0.8rem' }}>Bath</span></span>
+                        </div>
+                    )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                         <Square size={18} style={{ color: 'var(--color-text-muted)' }} />
                         <span>

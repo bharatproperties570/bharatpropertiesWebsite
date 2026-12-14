@@ -2,7 +2,9 @@ import { SITE_URL } from '../lib/seo';
 
 export default function robots() {
     const disallow = ['/api/', '/admin/', '/config/', '/search', '/v4-test', '/wa-action/'];
-    const aiBots = [
+    const crawlers = [
+        'Googlebot',
+        'Bingbot',
         'GPTBot',
         'OAI-SearchBot',
         'ChatGPT-User',
@@ -19,8 +21,8 @@ export default function robots() {
                 allow: '/',
                 disallow,
             },
-            ...aiBots.map((bot) => ({
-                userAgent: bot,
+            ...crawlers.map((crawler) => ({
+                userAgent: crawler,
                 allow: '/',
                 disallow,
             })),

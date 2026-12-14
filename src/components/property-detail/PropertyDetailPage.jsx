@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import PropertyHeader from './PropertyHeader';
 import PropertyOverview from './PropertyOverview';
 import PropertyBuiltup from './PropertyBuiltup';
@@ -7,13 +8,24 @@ import PropertyLocation from './PropertyLocation';
 import PropertyMedia from './PropertyMedia';
 import SiteVisitForm from '../project-detail/SiteVisitForm';
 import NewsSection from '../NewsSection';
+import Breadcrumbs from '../Breadcrumbs';
 // No static imports anymore
 import { fetchListingBySlug } from '../../services/crmService';
 import SkeletonLoader from '../SkeletonLoader';
 import AnswerFirst from '../AnswerFirst';
-import { buildPropertyAnswerFirst } from '../../lib/seo';
+import { buildPropertyAnswerFirst, isUnavailableStatus } from '../../lib/seo';
 
-const PropertyDetailPage = ({ propertyId, initialProperty = null, onAddToCompare, onBookConsultation }) => {
+const PropertyDetailPage = ({
+    propertyId,
+    initialProperty = null,
+    breadcrumbs = [],
+    unavailable = false,
+    cityPath = '',
+    cityName = '',
+    moreCityListings = [],
+    onAddToCompare,
+    onBookConsultation,
+}) => {
     const [property, setProperty] = useState(initialProperty);
     const [loading, setLoading] = useState(!initialProperty);
 
@@ -59,6 +71,8 @@ const PropertyDetailPage = ({ propertyId, initialProperty = null, onAddToCompare
         );
     }
 
+    const isUnavailable = unavailable || isUnavailableStatus(property.status);
+
     return (
         <div style={{ backgroundColor: '#fff', minHeight: '100vh' }}>
             {/* Full Bleed Header */}
@@ -68,9 +82,51 @@ const PropertyDetailPage = ({ propertyId, initialProperty = null, onAddToCompare
                 onBookConsultation={onBookConsultation}
             />
 
+            <div className="container" style={{ paddingTop: '1.25rem' }}>
+                <Breadcrumbs items={breadcrumbs} tone="light" />
+                {isUnavailable && (
+                    <div
+                        role="status"
+                        style={{
+                            marginBottom: '1rem',
+                            padding: '1.1rem 1.4rem',
+                            borderRadius: '12px',
+                            background: '#fef2f2',
+                            border: '1px solid #fecaca',
+                            color: '#991b1b',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '1rem',
+                        }}
+                    >
+                        <div>
+                            <strong>Listing Currently Unavailable ({property.status || 'Closed'})</strong>
+                            <p style={{ margin: '0.2rem 0 0', fontSize: '0.92rem' }}>
+                                This property record is archived for reference. Browse active listings in {cityName || 'our verified markets'} or request comparable options.
+                            </p>
+                        </div>
+                        <Link
+                            href={cityPath || '/search'}
+                            style={{
+                                padding: '0.55rem 1.1rem',
+                                borderRadius: '8px',
+                                background: '#991b1b',
+                                color: '#ffffff',
+                                fontWeight: 600,
+                                fontSize: '0.9rem',
+                            }}
+                        >
+                            Explore Active {cityName || ''} Properties
+                        </Link>
+                    </div>
+                )}
+            </div>
+
             <AnswerFirst text={buildPropertyAnswerFirst(property)} />
 
-            <main className="container" style={{ position: 'relative', marginTop: '4rem', paddingBottom: '8rem' }}>
+            <section className="container" style={{ position: 'relative', marginTop: '3rem', paddingBottom: '6rem' }}>
                 <div className="property-detail-grid">
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '4rem' }}>
                         {/* Highlights & Technical Specs first */}
@@ -167,7 +223,44 @@ const PropertyDetailPage = ({ propertyId, initialProperty = null, onAddToCompare
                         propertyTitle={property.title || property.unitName} 
                     />
                 </div>
-            </main>
+
+                {(moreCityListings.length > 0 || cityPath) && (
+                    <section style={{ marginTop: '3rem', padding: '2rem', borderRadius: '20px', background: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', marginBottom: '1.25rem' }}>
+                            <h2 style={{ fontSize: '1.25rem', margin: 0, color: 'var(--color-primary)' }}>
+                                More Active Properties {cityName ? `in ${cityName}` : ''}
+                            </h2>
+                            <Link href={cityPath || '/search'} style={{ fontWeight: 600, color: 'var(--color-accent)', fontSize: '0.92rem' }}>
+                                View All {cityName || ''} Listings →
+                            </Link>
+                        </div>
+                        {moreCityListings.length > 0 && (
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                                {moreCityListings.map((item) => (
+                                    <Link
+                                        key={item.id || item.slug}
+                                        href={`/property/${encodeURIComponent(item.slug || item.id)}`}
+                                        style={{
+                                            padding: '1rem',
+                                            borderRadius: '12px',
+                                            background: '#ffffff',
+                                            border: '1px solid #e2e8f0',
+                                            display: 'block',
+                                        }}
+                                    >
+                                        <div style={{ fontWeight: 700, color: 'var(--color-primary)', marginBottom: '0.25rem' }}>
+                                            {item.title || item.unitName || 'Property Listing'}
+                                        </div>
+                                        <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+                                            {item.price || 'Contact for Price'}
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                    </section>
+                )}
+            </section>
 
             <NewsSection city={property.location?.city} />
         </div>

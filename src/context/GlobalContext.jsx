@@ -27,25 +27,32 @@ export const GlobalProvider = ({ children }) => {
     const [allProjects, setAllProjects] = useState([]);
     const [allListings, setAllListings] = useState([]);
     const [loading, setLoading] = useState(false);
+    const catalogLoadedRef = React.useRef(false);
+
+    const loadHeaderCatalog = React.useCallback(async () => {
+        if (catalogLoadedRef.current || loading) return;
+        catalogLoadedRef.current = true;
+        setLoading(true);
+        try {
+            const [projects, listings] = await Promise.all([
+                fetchProjects(),
+                fetchListings({ limit: 200 }),
+            ]);
+            setAllProjects(Array.isArray(projects) ? projects : []);
+            setAllListings(Array.isArray(listings) ? listings : []);
+        } catch (error) {
+            catalogLoadedRef.current = false;
+            console.error('Error loading CRM catalog:', error);
+        } finally {
+            setLoading(false);
+        }
+    }, [loading]);
 
     useEffect(() => {
-        const loadInitialData = async () => {
-            setLoading(true);
-            try {
-                const [projects, listings] = await Promise.all([
-                    fetchProjects(),
-                    fetchListings()
-                ]);
-                setAllProjects(projects);
-                setAllListings(listings);
-            } catch (error) {
-                console.error("Error loading initial CRM data:", error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadInitialData();
-    }, []);
+        if (showMapView) {
+            loadHeaderCatalog();
+        }
+    }, [showMapView, loadHeaderCatalog]);
 
     const groupedData = React.useMemo(() => {
         const projectsByCity = {};
@@ -112,7 +119,7 @@ export const GlobalProvider = ({ children }) => {
             showExpertModal, setShowExpertModal,
             showContactPopup, setShowContactPopup,
             showMapView, setShowMapView,
-            allProjects, allListings, groupedData, loading
+            allProjects, allListings, groupedData, loading, loadHeaderCatalog
         }}>
             {children}
         </GlobalContext.Provider>

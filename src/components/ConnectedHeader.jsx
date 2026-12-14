@@ -3,16 +3,25 @@ import React from 'react';
 import Header from './Header'; // The original dumb component
 import { useGlobal } from '../context/GlobalContext';
 import { useRouter } from 'next/navigation';
+import { citySlug } from '../lib/seo';
 
 export default function ConnectedHeader() {
-    const { setShowPostProperty, setShowConsultationModal, selectedCity, setSelectedCity, groupedData, loading } = useGlobal();
+    const {
+        setShowPostProperty,
+        setShowConsultationModal,
+        selectedCity,
+        setSelectedCity,
+        groupedData,
+        loading,
+        loadHeaderCatalog,
+    } = useGlobal();
     const router = useRouter();
 
     const handleSelectCity = (city) => {
         setSelectedCity(city);
-        // Also navigate if not already there?
-        // App.jsx: setSelectedCity(city); setCurrentView('CITY');
-        router.push(`/${city}`);
+        if (city) {
+            router.push(`/${citySlug(city)}`);
+        }
     };
 
     const handleLogoClick = () => {
@@ -32,6 +41,7 @@ export default function ConnectedHeader() {
             onAboutClick={handleAbout}
             groupedData={groupedData}
             isLoading={loading}
+            onEnsureCatalogLoaded={loadHeaderCatalog}
         />
     );
 }

@@ -1,10 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import { EMAIL } from '../lib/seo';
 
 const TermsConditions = () => {
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
-
     const styles = {
         container: {
             padding: '8rem 0 4rem',
@@ -54,7 +51,7 @@ const TermsConditions = () => {
 
                 <div style={styles.section}>
                     <h1 style={styles.heading}>Terms and Conditions</h1>
-                    <p style={styles.text}>Last Updated: {new Date().toLocaleDateString()}</p>
+                    <p style={styles.text}>Last Reviewed: March 2026</p>
                     <p style={styles.text}>
                         Welcome to Bharat Properties. By accessing or using our website and services, you agree to comply with and be bound by these Terms and Conditions.
                         Please read them carefully ensuring you understand your rights and obligations under Indian Law.
@@ -115,14 +112,14 @@ const TermsConditions = () => {
                     <h2 style={styles.subheading}>6. Governing Law & Jurisdiction</h2>
                     <p style={styles.text}>
                         These Terms shall be governed by and construed in accordance with the laws of India.
-                        Any disputes arising under these terms shall be subject to the exclusive jurisdiction of the courts located in Mohali/Chandigarh, India.
+                        Any disputes arising under these terms shall be subject to the courts having jurisdiction in Kurukshetra (Haryana) or SAS Nagar / Mohali (Punjab), India, as applicable.
                     </p>
                 </div>
 
                 <div style={styles.section}>
                     <h2 style={styles.subheading}>7. Contact</h2>
                     <p style={styles.text}>
-                        For legal inquiries or clarifications regarding these terms, please contact us at: legal&#64;bharatproperties.co
+                        For legal inquiries or clarifications regarding these terms, please contact us at: <a href={`mailto:${EMAIL}`} style={{ color: 'var(--color-primary)' }}>{EMAIL}</a>
                     </p>
                 </div>
 

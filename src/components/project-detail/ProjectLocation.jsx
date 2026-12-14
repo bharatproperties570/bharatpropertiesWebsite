@@ -6,7 +6,10 @@ import React from 'react';
 import { MapPin, Navigation } from 'lucide-react';
 
 const ProjectLocation = ({ address, projectName }) => {
-    const fullAddress = `${address.street}, ${address.locality}, ${address.city}, ${address.state} ${address.zip}, ${address.country}`;
+    const cleanParts = [address?.street, address?.locality, address?.city, address?.state, address?.zip, address?.country]
+        .filter((v) => v && typeof v === 'string' && !/^(unknown|confidential|n\/a)$/i.test(v.trim()));
+    const fullAddress = cleanParts.join(', ') || projectName;
+    const hasMapsKey = Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
 
     // Google Maps URL
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(fullAddress)}`;
@@ -142,38 +145,58 @@ const ProjectLocation = ({ address, projectName }) => {
                         border: '1px solid #e2e8f0',
                         height: '400px'
                     }}>
-                        {/* Google Maps Embed - Replace with actual Google Maps API */}
-                        <iframe
-                            title={`${projectName} Location`}
-                            src={`https://www.google.com/maps/embed/v1/place?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&q=${encodeURIComponent(fullAddress)}`}
-                            width="100%"
-                            height="100%"
-                            style={{ border: 0 }}
-                            allowFullScreen
-                            loading="lazy"
-                            referrerPolicy="no-referrer-when-downgrade"
-                        />
-
-                        {/* Fallback if no API key */}
-                        <div style={{
-                            width: '100%',
-                            height: '100%',
-                            backgroundColor: '#E5E7EB',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            padding: '2rem',
-                            textAlign: 'center'
-                        }}>
-                            <MapPin size={48} color="#9CA3AF" style={{ marginBottom: '1rem' }} />
-                            <p style={{ color: '#6B7280', marginBottom: '1rem' }}>
-                                Map will be displayed here
-                            </p>
-                            <p style={{ fontSize: '0.85rem', color: '#9CA3AF' }}>
-                                Add Google Maps API key to enable interactive map
-                            </p>
-                        </div>
+                        {hasMapsKey ? (
+                            <iframe
+                                title={`${projectName} Location`}
+                                src={`https://www.google.com/maps/embed/v1/place?key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}&q=${encodeURIComponent(fullAddress)}`}
+                                width="100%"
+                                height="100%"
+                                style={{ border: 0 }}
+                                allowFullScreen
+                                loading="lazy"
+                                referrerPolicy="no-referrer-when-downgrade"
+                            />
+                        ) : (
+                            <div style={{
+                                width: '100%',
+                                height: '100%',
+                                backgroundColor: '#f1f5f9',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                padding: '2rem',
+                                textAlign: 'center',
+                                gap: '0.85rem'
+                            }}>
+                                <MapPin size={44} color="var(--color-primary)" aria-hidden="true" />
+                                <p style={{ color: '#334155', fontWeight: 700, margin: 0 }}>
+                                    {projectName}
+                                </p>
+                                <p style={{ color: '#64748b', fontSize: '0.92rem', margin: 0, maxWidth: '320px' }}>
+                                    {fullAddress}
+                                </p>
+                                <a
+                                    href={mapsUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        gap: '0.5rem',
+                                        padding: '0.7rem 1.25rem',
+                                        borderRadius: '10px',
+                                        background: 'var(--color-primary)',
+                                        color: '#ffffff',
+                                        fontWeight: 600,
+                                        fontSize: '0.9rem',
+                                        textDecoration: 'none',
+                                    }}
+                                >
+                                    <Navigation size={16} aria-hidden="true" /> View on Google Maps
+                                </a>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>

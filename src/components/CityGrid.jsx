@@ -1,79 +1,84 @@
 'use client';
+
 import React from 'react';
+import Link from 'next/link';
+import Image from 'next/image';
 import { useGlobal } from '../context/GlobalContext';
 import { CITY_DATA } from '../data/cityData';
+import { citySlug } from '../lib/seo';
 import { ArrowRight } from 'lucide-react';
 import './CityTicker.css';
 
-const CityGrid = ({ onSelectCity }) => {
+const CityCard = ({ city, onSelectCity }) => {
+    const slug = city.slug || citySlug(city.name);
     const { setSelectedCity } = useGlobal();
-    const track = [...CITY_DATA, ...CITY_DATA];
 
-    const CityCard = ({ city }) => {
-        const slug = city.name.toLowerCase().replace(/\s+/g, '-');
-        return (
-            <a
-                href={`/${encodeURIComponent(slug)}`}
-                className="city-card-ticker"
-                style={{ textDecoration: 'none', color: 'inherit' }}
-                onClick={(e) => {
-                    setSelectedCity(city.name);
-                    if (onSelectCity) {
-                        e.preventDefault();
-                        onSelectCity(city.name);
-                    }
-                }}
-            >
-                <img src={city.image} alt={`${city.name} property deals - Bharat Properties`} loading="lazy" />
-                <div className="city-card-overlay">
-                    <h3>{city.name}</h3>
-                    <p style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        {city.description} <ArrowRight size={16} />
-                    </p>
-                </div>
-            </a>
-        );
-    };
+    return (
+        <Link
+            href={`/${slug}`}
+            className="city-card-ticker"
+            style={{ textDecoration: 'none', color: 'inherit', position: 'relative' }}
+            onClick={() => {
+                setSelectedCity(city.name);
+                if (onSelectCity) onSelectCity(city.name);
+            }}
+        >
+            <div style={{ position: 'relative', width: '100%', height: '100%' }}>
+                <Image
+                    src={city.image}
+                    alt={`${city.name} real estate properties — Bharat Properties`}
+                    fill
+                    sizes="(max-width: 768px) 260px, 320px"
+                    style={{ objectFit: 'cover' }}
+                />
+            </div>
+            <div className="city-card-overlay">
+                <h3>{city.name}</h3>
+                <p>
+                    {city.description} <ArrowRight size={16} aria-hidden="true" />
+                </p>
+            </div>
+        </Link>
+    );
+};
 
+const CityGrid = ({ onSelectCity }) => {
     const [isPaused, setIsPaused] = React.useState(false);
-    const pauseTimer = React.useRef(null);
-
-    const handleMouseEnter = () => {
-        pauseTimer.current = setTimeout(() => {
-            setIsPaused(true);
-        }, 10000); // 10 second delay as requested
-    };
-
-    const handleMouseLeave = () => {
-        if (pauseTimer.current) {
-            clearTimeout(pauseTimer.current);
-            pauseTimer.current = null;
-        }
-        setIsPaused(false);
-    };
+    const track = [...CITY_DATA, ...CITY_DATA];
 
     return (
         <section id="cities" style={{ padding: 'var(--spacing-lg) 0', backgroundColor: 'white', overflow: 'hidden' }}>
             <div className="container">
-                <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                    <h2 style={{ fontSize: '3rem', fontWeight: 800, marginBottom: '1rem', color: 'var(--color-primary)', letterSpacing: '-0.02em' }}>
-                        Explore Our <span style={{ color: 'var(--color-accent)' }}>Prime Locations</span>
+                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
+                    <span
+                        style={{
+                            color: 'var(--color-accent)',
+                            fontWeight: 700,
+                            fontSize: '0.85rem',
+                            textTransform: 'uppercase',
+                            letterSpacing: '2px',
+                        }}
+                    >
+                        Verified Service Markets
+                    </span>
+                    <h2 style={{ fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)', marginTop: '0.5rem' }}>
+                        Explore Our Active Cities
                     </h2>
-                    <p style={{ color: 'var(--color-text-muted)', fontSize: '1.2rem', maxWidth: '600px', margin: '0 auto' }}>
-                        Browse through our curated collection of properties across India's most vibrant cities.
+                    <p style={{ color: 'var(--color-text-muted)', marginTop: '0.5rem', maxWidth: '640px', marginInline: 'auto' }}>
+                        Dedicated local market guides and live property listings across Kurukshetra, Mohali, Chandigarh, Panchkula, Zirakpur, Kharar, and New Chandigarh.
                     </p>
                 </div>
             </div>
 
             <div
                 className="ticker-container"
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
+                onMouseEnter={() => setIsPaused(true)}
+                onMouseLeave={() => setIsPaused(false)}
             >
                 <div className="ticker-row">
-                    <div className={`ticker-track ${isPaused ? 'paused' : ''}`} style={{ '--speed': '80s' }}>
+                    <div className={`ticker-track ${isPaused ? 'paused' : ''}`} style={{ '--speed': '55s' }}>
                         {track.map((city, idx) => (
-                            <CityCard key={`${city.name}-${idx}`} city={city} />
+                            <CityCard key={`${city.slug}-${idx}`} city={city} onSelectCity={onSelectCity} />
                         ))}
                     </div>
                 </div>

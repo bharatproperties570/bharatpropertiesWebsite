@@ -1,5 +1,5 @@
 export const metadata = {
-    robots: { index: false, follow: true },
+    robots: { index: false, follow: false },
 };
 
 export default function Layout({ children }) {

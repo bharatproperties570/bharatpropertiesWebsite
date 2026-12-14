@@ -1,6 +1,6 @@
-'use client';
 import React from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { BLOG_DATA } from '../data/blogData';
 import { ArrowRight, Calendar, User } from 'lucide-react';
 
@@ -31,38 +31,28 @@ const BlogSection = () => {
                     gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
                     gap: '2.5rem'
                 }}>
-                    {BLOG_DATA.map((blog) => (
+                    {BLOG_DATA.map((blog) => {
+                        const slug = blog.slug || blog.id;
+                        return (
                         <article
-                            key={blog.id}
+                            key={slug}
                             style={{
                                 backgroundColor: 'white',
                                 borderRadius: '24px',
                                 overflow: 'hidden',
                                 boxShadow: '0 10px 25px -5px rgba(0,0,0,0.05)',
-                                transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), boxShadow 0.3s ease',
+                                transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease',
                                 border: '1px solid #F1F5F9',
-                                cursor: 'pointer'
                             }}
                             className="blog-card"
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-10px)';
-                                e.currentTarget.style.boxShadow = '0 20px 40px -15px rgba(0,0,0,0.1)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(0,0,0,0.05)';
-                            }}
                         >
-                            <div style={{ position: 'relative', height: '240px', overflow: 'hidden' }}>
-                                <img
+                            <Link href={`/blog/${slug}`} style={{ position: 'relative', height: '240px', overflow: 'hidden', display: 'block' }}>
+                                <Image
                                     src={blog.image}
                                     alt={blog.title}
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'cover',
-                                        transition: 'transform 0.5s ease'
-                                    }}
+                                    fill
+                                    sizes="(max-width: 768px) 100vw, 33vw"
+                                    style={{ objectFit: 'cover' }}
                                 />
                                 <div style={{
                                     position: 'absolute',
@@ -79,27 +69,27 @@ const BlogSection = () => {
                                 }}>
                                     {blog.category}
                                 </div>
-                            </div>
+                            </Link>
 
                             <div style={{ padding: '2rem' }}>
-                                <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '1rem', color: '#94A3B8', fontSize: '0.875rem' }}>
+                                <div style={{ display: 'flex', gap: '1.5rem', marginBottom: '1rem', color: '#94A3B8', fontSize: '0.875rem', flexWrap: 'wrap' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                        <Calendar size={14} />
+                                        <Calendar size={14} aria-hidden="true" />
                                         {blog.date}
                                     </div>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                                        <User size={14} />
+                                        <User size={14} aria-hidden="true" />
                                         {blog.author}
                                     </div>
                                 </div>
                                 <h3 style={{
-                                    fontSize: '1.5rem',
+                                    fontSize: '1.35rem',
                                     fontWeight: 700,
                                     marginBottom: '1rem',
                                     color: '#1E293B',
                                     lineHeight: 1.4
                                 }}>
-                                    <Link href={`/blog/${blog.id}`} style={{ color: 'inherit', textDecoration: 'none' }}>
+                                    <Link href={`/blog/${slug}`} style={{ color: 'inherit', textDecoration: 'none' }}>
                                         {blog.title}
                                     </Link>
                                 </h3>
@@ -115,7 +105,7 @@ const BlogSection = () => {
                                     {blog.excerpt}
                                 </p>
                                 <Link
-                                    href={`/blog/${blog.id}`}
+                                    href={`/blog/${slug}`}
                                     style={{
                                         display: 'inline-flex',
                                         alignItems: 'center',
@@ -124,16 +114,14 @@ const BlogSection = () => {
                                         fontWeight: 700,
                                         textDecoration: 'none',
                                         fontSize: '1rem',
-                                        transition: 'gap 0.2s ease',
                                     }}
-                                    onMouseEnter={(e) => (e.currentTarget.style.gap = '1rem')}
-                                    onMouseLeave={(e) => (e.currentTarget.style.gap = '0.75rem')}
                                 >
-                                    Read Article <ArrowRight size={18} />
+                                    Read Guide <ArrowRight size={18} aria-hidden="true" />
                                 </Link>
                             </div>
                         </article>
-                    ))}
+                        );
+                    })}
                 </div>
 
                 <div style={{ textAlign: 'center', marginTop: '4rem' }}>
@@ -149,18 +137,9 @@ const BlogSection = () => {
                             fontSize: '1rem',
                             fontWeight: 700,
                             textDecoration: 'none',
-                            transition: 'all 0.3s ease'
-                        }}
-                        onMouseEnter={(e) => {
-                            e.currentTarget.style.borderColor = 'var(--color-primary)';
-                            e.currentTarget.style.color = 'var(--color-primary)';
-                        }}
-                        onMouseLeave={(e) => {
-                            e.currentTarget.style.borderColor = '#E2E8F0';
-                            e.currentTarget.style.color = '#0F172A';
                         }}
                     >
-                        View All News & Blogs
+                        View All Guides &amp; Articles
                     </Link>
                 </div>
             </div>

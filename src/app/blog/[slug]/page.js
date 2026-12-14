@@ -1,47 +1,59 @@
 import React from 'react';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Link from 'next/link';
-import { Calendar, User, ArrowLeft, Clock } from 'lucide-react';
-import { BLOG_DATA } from '../../../data/blogData';
+import Image from 'next/image';
+import { ArrowLeft, Calendar, CheckCircle2, User } from 'lucide-react';
+import { BLOG_DATA, findBlogBySlug } from '../../../data/blogData';
+import { CITY_DATA } from '../../../data/cityData';
+import Breadcrumbs from '../../../components/Breadcrumbs';
 import {
-    SITE_URL, cleanText, absoluteUrl, articleSchema, breadcrumbSchema, jsonLd,
+    absoluteUrl,
+    articleSchema,
+    breadcrumbSchema,
+    canonicalUrl,
+    cleanText,
+    jsonLd,
+    SITE_NAME,
+    webPageSchema,
 } from '../../../lib/seo';
 
 export const revalidate = 3600;
+export const dynamicParams = false;
 
 export function generateStaticParams() {
-    return BLOG_DATA.map((b) => ({ slug: b.id }));
+    return BLOG_DATA.map((b) => ({ slug: b.slug }));
 }
-
-const findArticle = (slug) => {
-    if (!slug) return null;
-    const decoded = decodeURIComponent(slug).toLowerCase().trim();
-    return BLOG_DATA.find(
-        (b) => b.id.toLowerCase() === decoded || b.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') === decoded
-    ) || null;
-};
 
 export async function generateMetadata({ params }) {
     const { slug } = await params;
-    const article = findArticle(slug);
-    if (!article) return { title: 'Article Not Found', robots: { index: false, follow: false } };
+    const article = findBlogBySlug(decodeURIComponent(slug));
+    if (!article) {
+        return {
+            title: 'Article Not Found',
+            robots: { index: false, follow: false },
+        };
+    }
 
-    const title = `${cleanText(article.title)} | Bharat Properties Blog`;
+    const title = `${cleanText(article.title)} | Bharat Properties`;
     const description = cleanText(article.excerpt, 158);
-    const path = `/blog/${article.id}`;
+    const path = `/blog/${article.slug}`;
+    const url = canonicalUrl(path);
     const image = absoluteUrl(article.image);
 
     return {
-        title,
+        title: { absolute: title },
         description,
-        alternates: { canonical: path },
+        alternates: { canonical: url },
+        robots: { index: true, follow: true },
         openGraph: {
             title,
             description,
-            url: path,
+            url,
             type: 'article',
+            locale: 'en_IN',
+            siteName: SITE_NAME,
             publishedTime: article.date ? new Date(article.date).toISOString() : undefined,
-            authors: [article.author || 'Bharat Properties'],
+            authors: [article.author || SITE_NAME],
             images: image ? [{ url: image, alt: article.title }] : undefined,
         },
         twitter: {
@@ -55,228 +67,182 @@ export async function generateMetadata({ params }) {
 
 export default async function BlogArticlePage({ params }) {
     const { slug } = await params;
-    const article = findArticle(slug);
+    const rawSlug = decodeURIComponent(slug);
+    const article = findBlogBySlug(rawSlug);
     if (!article) notFound();
 
-    const path = `/blog/${article.id}`;
-    const url = `${SITE_URL}${path}`;
+    if (rawSlug !== article.slug) {
+        permanentRedirect(`/blog/${article.slug}`);
+    }
 
-    const graph = [
-        articleSchema(article, url),
-        breadcrumbSchema([
-            { name: 'Home', path: '/' },
-            { name: 'Blog', path: '/blog' },
-            { name: article.title, path },
-        ]),
+    const path = `/blog/${article.slug}`;
+    const url = canonicalUrl(path);
+    const breadcrumbs = [
+        { name: 'Home', path: '/' },
+        { name: 'Real Estate Guides', path: '/blog' },
+        { name: article.title, path },
     ];
 
+    const schemas = [
+        articleSchema(article, url),
+        breadcrumbSchema(breadcrumbs),
+        webPageSchema({
+            url,
+            title: article.title,
+            description: article.excerpt,
+            type: 'WebPage',
+        }),
+    ].filter(Boolean);
+
+    const relatedPosts = BLOG_DATA.filter((b) => b.slug !== article.slug).slice(0, 2);
+
     return (
-        <article style={{ backgroundColor: '#FFFFFF', minHeight: '100vh', paddingTop: '100px', paddingBottom: '6rem' }}>
-            {graph.map((item, i) => (
-                <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(item) }} />
+        <>
+            {schemas.map((s, i) => (
+                <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(s) }} />
             ))}
+            <article style={{ paddingTop: '6.5rem', paddingBottom: '5rem', backgroundColor: '#ffffff', minHeight: '85vh' }}>
+                <div className="container" style={{ maxWidth: '860px' }}>
+                    <Breadcrumbs items={breadcrumbs} tone="light" />
 
-            <div className="container" style={{ maxWidth: '840px', margin: '0 auto', padding: '0 1.5rem' }}>
-                {/* Breadcrumb Navigation */}
-                <nav aria-label="Breadcrumb" style={{ marginBottom: '2rem', fontSize: '0.9rem', color: '#64748B' }}>
-                    <ol style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-                        <li>
-                            <Link href="/" style={{ color: '#64748B', textDecoration: 'none' }}>Home</Link>
-                        </li>
-                        <li aria-hidden="true">/</li>
-                        <li>
-                            <Link href="/blog" style={{ color: '#64748B', textDecoration: 'none' }}>Blog</Link>
-                        </li>
-                        <li aria-hidden="true">/</li>
-                        <li aria-current="page" style={{ color: '#0F172A', fontWeight: 600 }}>
-                            {article.title}
-                        </li>
-                    </ol>
-                </nav>
-
-                <div style={{ marginBottom: '1.5rem' }}>
                     <Link
                         href="/blog"
                         style={{
                             display: 'inline-flex',
                             alignItems: 'center',
-                            gap: '0.5rem',
-                            color: 'var(--color-primary)',
-                            fontWeight: 700,
-                            textDecoration: 'none',
-                            fontSize: '0.95rem',
+                            gap: '6px',
+                            color: 'var(--color-accent)',
+                            fontWeight: 600,
+                            fontSize: '0.9rem',
+                            marginBottom: '1.25rem',
                         }}
                     >
-                        <ArrowLeft size={16} /> Back to all articles
+                        <ArrowLeft size={16} aria-hidden="true" />
+                        Back to All Guides
                     </Link>
-                </div>
 
-                {/* Article Header */}
-                <header style={{ marginBottom: '2.5rem' }}>
-                    <span
-                        style={{
-                            display: 'inline-block',
-                            backgroundColor: 'rgba(217, 119, 6, 0.1)',
-                            color: 'var(--color-gold, #D97706)',
-                            padding: '0.4rem 1rem',
-                            borderRadius: '50px',
-                            fontSize: '0.8rem',
-                            fontWeight: 700,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.05em',
-                            marginBottom: '1rem',
-                        }}
-                    >
-                        {article.category}
-                    </span>
-
-                    <h1
-                        style={{
-                            fontSize: 'clamp(2.2rem, 5vw, 3.2rem)',
-                            fontWeight: 800,
-                            color: '#0F172A',
-                            lineHeight: 1.25,
-                            letterSpacing: '-0.02em',
-                            marginBottom: '1.5rem',
-                        }}
-                    >
-                        {article.title}
-                    </h1>
-
-                    <div
-                        style={{
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            gap: '1.5rem',
-                            color: '#64748B',
-                            fontSize: '0.95rem',
-                            paddingBottom: '1.5rem',
-                            borderBottom: '1px solid #E2E8F0',
-                        }}
-                    >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Calendar size={16} />
-                            <span>{article.date}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <User size={16} />
-                            <span>{article.author}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                            <Clock size={16} />
-                            <span>4 min read</span>
-                        </div>
-                    </div>
-                </header>
-
-                {/* Featured Image */}
-                {article.image && (
-                    <div
-                        style={{
-                            borderRadius: '20px',
-                            overflow: 'hidden',
-                            marginBottom: '3rem',
-                            boxShadow: '0 10px 25px -5px rgba(0,0,0,0.08)',
-                        }}
-                    >
-                        <img
-                            src={article.image}
-                            alt={article.title}
-                            style={{
-                                width: '100%',
-                                maxHeight: '480px',
-                                objectFit: 'cover',
-                                display: 'block',
-                            }}
-                        />
-                    </div>
-                )}
-
-                {/* Article Content */}
-                <div
-                    style={{
-                        fontSize: '1.15rem',
-                        lineHeight: 1.8,
-                        color: '#334155',
-                    }}
-                >
-                    <p
-                        style={{
-                            fontSize: '1.3rem',
-                            lineHeight: 1.7,
-                            color: '#1E293B',
-                            fontWeight: 500,
-                            marginBottom: '2rem',
-                            borderLeft: '4px solid var(--color-gold, #D97706)',
-                            paddingLeft: '1.25rem',
-                        }}
-                    >
-                        {article.excerpt}
-                    </p>
-
-                    <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0F172A', marginTop: '2.5rem', marginBottom: '1rem' }}>
-                        Strategic Property Assessment in North India
-                    </h2>
-                    <p>
-                        Investing in emerging real estate hubs requires a balanced approach focused on verified land records, master plan expansion, and connectivity corridors. In regions like Haryana and Punjab, government infrastructure projects including expressways, ring roads, and industrial corridors continue to redefine long-term property values.
-                    </p>
-
-                    <h2 style={{ fontSize: '1.8rem', fontWeight: 800, color: '#0F172A', marginTop: '2.5rem', marginBottom: '1rem' }}>
-                        Key Verification Checklist for Buyers
-                    </h2>
-                    <p>
-                        Before finalizing any property transaction, smart buyers ensure comprehensive due diligence:
-                    </p>
-                    <ul style={{ paddingLeft: '1.5rem', marginBottom: '2rem' }}>
-                        <li style={{ marginBottom: '0.75rem' }}>
-                            <strong>RERA Compliance:</strong> Ensure the project or layout holds a valid state RERA registration certificate.
-                        </li>
-                        <li style={{ marginBottom: '0.75rem' }}>
-                            <strong>Revenue Records:</strong> Cross-check title deeds, Jamabandi/Fard records, and encumbrance certificates.
-                        </li>
-                        <li style={{ marginBottom: '0.75rem' }}>
-                            <strong>Development Authority Approvals:</strong> Verify HSVP (HUDA), GMADA, or municipal sanction plans.
-                        </li>
-                        <li style={{ marginBottom: '0.75rem' }}>
-                            <strong>Physical Site Inspection:</strong> Perform on-ground boundary checks and evaluate access road width.
-                        </li>
-                    </ul>
-
-                    {/* Consultation Box */}
-                    <div
-                        style={{
-                            backgroundColor: '#F8FAFC',
-                            border: '1px solid #E2E8F0',
-                            borderRadius: '16px',
-                            padding: '2rem',
-                            marginTop: '3.5rem',
-                            textAlign: 'center',
-                        }}
-                    >
-                        <h3 style={{ fontSize: '1.4rem', fontWeight: 800, color: '#0F172A', marginBottom: '0.75rem' }}>
-                            Looking for Expert Guidance?
-                        </h3>
-                        <p style={{ color: '#64748B', fontSize: '1rem', marginBottom: '1.5rem', maxWidth: '550px', margin: '0 auto 1.5rem' }}>
-                            Connect with Bharat Properties property specialists in Kurukshetra and Mohali for verified property consultations, layout plans, and guided site visits.
-                        </p>
-                        <Link
-                            href="/#contact"
+                    <header style={{ marginBottom: '2rem' }}>
+                        <span
                             style={{
                                 display: 'inline-block',
-                                backgroundColor: '#0F172A',
-                                color: 'white',
-                                padding: '0.85rem 2rem',
-                                borderRadius: '12px',
+                                padding: '0.3rem 0.8rem',
+                                borderRadius: '9999px',
+                                background: '#f1f5f9',
+                                color: 'var(--color-primary)',
+                                fontSize: '0.8rem',
                                 fontWeight: 700,
-                                textDecoration: 'none',
-                                fontSize: '1rem',
+                                marginBottom: '0.9rem',
                             }}
                         >
-                            Speak to an Advisor
-                        </Link>
+                            {article.category}
+                        </span>
+                        <h1 style={{ fontSize: 'clamp(1.85rem, 3.5vw, 2.65rem)', color: 'var(--color-primary)', lineHeight: 1.2, marginBottom: '1rem' }}>
+                            {article.title}
+                        </h1>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1.25rem', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <User size={15} aria-hidden="true" />
+                                {article.author}
+                            </span>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                                <Calendar size={15} aria-hidden="true" />
+                                {article.date}
+                            </span>
+                        </div>
+                    </header>
+
+                    <div
+                        style={{
+                            position: 'relative',
+                            height: 'clamp(240px, 40vw, 400px)',
+                            width: '100%',
+                            borderRadius: '18px',
+                            overflow: 'hidden',
+                            marginBottom: '2.5rem',
+                        }}
+                    >
+                        <Image
+                            src={article.image}
+                            alt={article.title}
+                            fill
+                            priority
+                            sizes="(max-width: 900px) 100vw, 860px"
+                            style={{ objectFit: 'cover' }}
+                        />
                     </div>
+
+                    <div style={{ padding: '1.35rem 1.6rem', borderRadius: '14px', background: '#f8fafc', borderLeft: '4px solid var(--color-gold)', marginBottom: '2.5rem' }}>
+                        <strong style={{ display: 'block', marginBottom: '0.35rem', color: 'var(--color-primary)' }}>
+                            Key Summary
+                        </strong>
+                        <p style={{ margin: 0, color: '#334155', lineHeight: 1.7 }}>{article.excerpt}</p>
+                    </div>
+
+                    <div style={{ display: 'grid', gap: '2rem', marginBottom: '3rem' }}>
+                        {(article.sections || []).map((section, idx) => (
+                            <section key={idx}>
+                                <h2 style={{ fontSize: '1.45rem', color: 'var(--color-primary)', marginBottom: '0.75rem' }}>
+                                    {section.heading}
+                                </h2>
+                                {(section.paragraphs || []).map((para, pIdx) => (
+                                    <p key={pIdx} style={{ color: '#334155', lineHeight: 1.8, marginBottom: '0.85rem', fontSize: '1.02rem' }}>
+                                        {para}
+                                    </p>
+                                ))}
+                                {Array.isArray(section.bullets) && section.bullets.length > 0 && (
+                                    <ul style={{ listStyle: 'none', padding: 0, margin: '0.75rem 0 0', display: 'grid', gap: '0.65rem' }}>
+                                        {section.bullets.map((bullet, bIdx) => (
+                                            <li key={bIdx} style={{ display: 'flex', gap: '0.6rem', color: '#334155', lineHeight: 1.65 }}>
+                                                <CheckCircle2 size={17} style={{ color: 'var(--color-accent)', flexShrink: 0, marginTop: '4px' }} aria-hidden="true" />
+                                                <span>{bullet}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                            </section>
+                        ))}
+                    </div>
+
+                    <aside style={{ padding: '1.75rem', borderRadius: '16px', background: '#f8fafc', border: '1px solid #e2e8f0', marginBottom: '2rem' }}>
+                        <h2 style={{ fontSize: '1.15rem', marginBottom: '0.9rem', color: 'var(--color-primary)' }}>
+                            Explore Properties in Covered Cities
+                        </h2>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.25rem' }}>
+                            {CITY_DATA.map((city) => (
+                                <Link
+                                    key={city.slug}
+                                    href={`/${city.slug}`}
+                                    style={{
+                                        padding: '0.35rem 0.85rem',
+                                        borderRadius: '9999px',
+                                        background: '#ffffff',
+                                        border: '1px solid #cbd5e1',
+                                        fontSize: '0.86rem',
+                                        fontWeight: 600,
+                                        color: 'var(--color-primary)',
+                                    }}
+                                >
+                                    {city.name}
+                                </Link>
+                            ))}
+                        </div>
+                        {relatedPosts.length > 0 && (
+                            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
+                                <strong style={{ display: 'block', marginBottom: '0.5rem', fontSize: '0.9rem', color: 'var(--color-secondary)' }}>
+                                    Related Guides:
+                                </strong>
+                                <div style={{ display: 'grid', gap: '0.45rem' }}>
+                                    {relatedPosts.map((rel) => (
+                                        <Link key={rel.slug} href={`/blog/${rel.slug}`} style={{ color: 'var(--color-accent)', fontWeight: 600, fontSize: '0.93rem' }}>
+                                            {rel.title} →
+                                        </Link>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </aside>
                 </div>
-            </div>
-        </article>
+            </article>
+        </>
     );
 }

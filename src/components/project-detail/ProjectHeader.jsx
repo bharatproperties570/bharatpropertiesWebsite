@@ -72,10 +72,10 @@ const ProjectHeader = ({ project, onAddToCompare }) => {
                                 <Building2 size={16} />
                                 By <span style={{ color: '#1e293b', fontWeight: 700 }}>{project.developer?.name}</span>
                             </div>
-                            {project.approvals?.reraCertificate && (
+                            {(project.approvals?.reraCertificate || project.rera || project.reraNumber) && (
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#166534', fontSize: '0.85rem', fontWeight: 700, backgroundColor: '#f0fdf4', padding: '2px 8px', borderRadius: '6px' }}>
                                     <ShieldCheck size={14} />
-                                    RERA: {project.reraNumber}
+                                    RERA: {project.reraNumber || project.rera}
                                 </div>
                             )}
                         </div>

@@ -1,41 +1,30 @@
 # Bharat Properties
 
-> Premier Real Estate Consultancy in North India
+> Real estate consultancy serving residential, commercial, and land buyers across Haryana, Punjab, and Chandigarh.
 
-Bharat Properties is an established real estate consultancy with regional offices in Kurukshetra (Haryana) and Mohali (Punjab). We provide advisory, on-ground site visits, property transactions, and documentation assistance for residential plots, luxury apartments, builder floors, and commercial developments.
-
-## Regional Offices
-- Kurukshetra (HQ): Shop No 166, Sector 3 Market, Kurukshetra, Haryana 136118 (Google Maps: https://maps.app.goo.gl/Yfr1YSYGP1mrLbNR6)
-- Mohali Branch: PR 7, Airport Road, Mohali, Punjab (Google Maps: https://maps.app.goo.gl/SrXsJrh5L23qLEtM6)
-
-## Areas Served
-- Kurukshetra
-- Mohali
-- Chandigarh
-- Panchkula
-- Zirakpur
-- Kharar
-- New Chandigarh
-
-## Contact & Social Channels
-- Website: https://www.bharatproperties.co
-- Phone: +91-9991333570
+## Primary Website
+- Canonical URL: https://www.bharatproperties.co
 - Email: info@bharatproperties.co
-- Facebook: https://www.facebook.com/bharatproperties570
-- Instagram: https://www.instagram.com/bhaaratproperties
-- LinkedIn: https://www.linkedin.com/company/42752175/
 
-## Key Pages & Resources
-- Home: https://www.bharatproperties.co/
-- Properties in Kurukshetra: https://www.bharatproperties.co/kurukshetra
-- Properties in Mohali: https://www.bharatproperties.co/mohali
-- Properties in Chandigarh: https://www.bharatproperties.co/chandigarh
-- Properties in Panchkula: https://www.bharatproperties.co/panchkula
-- Properties in Zirakpur: https://www.bharatproperties.co/zirakpur
-- Properties in Kharar: https://www.bharatproperties.co/kharar
-- Properties in New Chandigarh: https://www.bharatproperties.co/new-chandigarh
-- About Us: https://www.bharatproperties.co/about
-- Regional Offices & Directions: https://www.bharatproperties.co/locations
-- Real Estate Insights & Blog: https://www.bharatproperties.co/blog
+## Verified Offices
+- **Kurukshetra Headquarters:** Shop No 166, Sector 3 Market, Kurukshetra, Haryana 136118 | Phone: +91-9991333570
+- **Mohali Branch:** PR 7, Airport Road, Sector 82 Industrial Area, Mohali, Punjab | Phone: +91-9991000570
+
+## Active City Pages
+- Kurukshetra: https://www.bharatproperties.co/kurukshetra
+- Mohali: https://www.bharatproperties.co/mohali
+- Chandigarh: https://www.bharatproperties.co/chandigarh
+- Panchkula: https://www.bharatproperties.co/panchkula
+- Zirakpur: https://www.bharatproperties.co/zirakpur
+- Kharar: https://www.bharatproperties.co/kharar
+- New Chandigarh: https://www.bharatproperties.co/new-chandigarh
+
+## Key Public Tools & Guides
+- Office Locations: https://www.bharatproperties.co/locations
+- Sector Map Downloads: https://www.bharatproperties.co/maps
 - Home Loan EMI Calculator: https://www.bharatproperties.co/calculator
-- Sector & HUDA Map Downloads: https://www.bharatproperties.co/maps
+- Buyer Guides & Due Diligence: https://www.bharatproperties.co/blog
+- Key Corridors Guide: https://www.bharatproperties.co/blog/top-5-investment-locations-in-north-india-for-2026
+- First-Time Buyer Guide: https://www.bharatproperties.co/blog/first-time-home-buyer-guide-everything-you-need-to-know
+- Document Verification Checklist: https://www.bharatproperties.co/blog/haryana-punjab-property-due-diligence-document-checklist
+- Residential vs Commercial Guide: https://www.bharatproperties.co/blog/kurukshetra-and-mohali-commercial-vs-residential-guide

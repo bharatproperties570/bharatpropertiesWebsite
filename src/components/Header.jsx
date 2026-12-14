@@ -4,9 +4,13 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Menu, X, Phone, Calendar } from 'lucide-react';
 import logo from '../assets/logo.png';
+import { isAllowedCity } from '../data/cityData';
+import { citySlug } from '../lib/seo';
+
+const cityRouteHref = (city) => (isAllowedCity(city) ? `/${citySlug(city)}` : `/search?city=${encodeURIComponent(city)}`);
 
 
-const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBookConsultation, onAboutClick, groupedData, isLoading }) => {
+const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBookConsultation, onAboutClick, groupedData, isLoading, onEnsureCatalogLoaded }) => {
     const { projectsByCity = {}, listingsByCity = {} } = groupedData || {};
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -83,8 +87,8 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
 
                     {selectedCity ? (
                         /* PROJECTS DROPDOWN (Shown when a city is selected) - Context Aware */
-                        <div className="dropdown" style={{ position: 'relative' }}>
-                            <button style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
+                        <div className="dropdown" style={{ position: 'relative' }} onMouseEnter={() => onEnsureCatalogLoaded?.()} onFocus={() => onEnsureCatalogLoaded?.()}>
+                            <button type="button" onClick={() => onEnsureCatalogLoaded?.()} style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
                                 Projects in {selectedCity}
                             </button>
                             <div className="dropdown-content" style={{
@@ -102,7 +106,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                 color: 'var(--color-text-main)'
                             }}>
                                 {projectsByCity[selectedCity]?.map(project => (
-                                    <a key={project.id} href={`/project/${project.id}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
+                                    <a key={project.id} href={`/project/${encodeURIComponent(project.slug || project.id)}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
                                         {project.name}
                                     </a>
                                 )) || <div style={{ padding: '0.5rem' }}>{isLoading ? 'Loading...' : 'No projects listed'}</div>}
@@ -110,8 +114,8 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                         </div>
                     ) : (
                         /* MAIN PROJECTS DROPDOWN (Shown on Home) - Nested */
-                        <div className="dropdown" style={{ position: 'relative' }}>
-                            <button style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
+                        <div className="dropdown" style={{ position: 'relative' }} onMouseEnter={() => onEnsureCatalogLoaded?.()} onFocus={() => onEnsureCatalogLoaded?.()}>
+                            <button type="button" onClick={() => onEnsureCatalogLoaded?.()} style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
                                 Projects
                             </button>
                             <div className="dropdown-content" style={{
@@ -130,7 +134,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                 {Object.keys(projectsByCity).length > 0 ? Object.keys(projectsByCity).map(city => (
                                     <div key={city} className="submenu-trigger" style={{ position: 'relative' }}>
                                         <a
-                                            href={`/${encodeURIComponent(city.toLowerCase().replace(/\s+/g, '-'))}`}
+                                            href={cityRouteHref(city)}
                                             style={{ padding: '0.75rem 1rem', display: 'flex', justifyContent: 'space-between', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem', cursor: 'pointer' }}
                                             className="dropdown-item"
                                             onClick={(e) => {
@@ -159,7 +163,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                             zIndex: 1001
                                         }}>
                                             {projectsByCity[city].map(project => (
-                                                <a key={project.id} href={`/project/${project.id}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
+                                                <a key={project.id} href={`/project/${encodeURIComponent(project.slug || project.id)}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
                                                     {project.name}
                                                 </a>
                                             ))}
@@ -172,8 +176,8 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
 
                     {/* PROPERTIES DROPDOWN */}
                     {selectedCity ? (
-                        <div className="dropdown" style={{ position: 'relative' }}>
-                            <button style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
+                        <div className="dropdown" style={{ position: 'relative' }} onMouseEnter={() => onEnsureCatalogLoaded?.()} onFocus={() => onEnsureCatalogLoaded?.()}>
+                            <button type="button" onClick={() => onEnsureCatalogLoaded?.()} style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
                                 Properties in {selectedCity}
                             </button>
                             <div className="dropdown-content" style={{
@@ -191,15 +195,15 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                 color: 'var(--color-text-main)'
                             }}>
                                 {listingsByCity[selectedCity]?.map(prop => (
-                                    <a key={prop.id} href={`/property/${prop.id}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
+                                    <a key={prop.id} href={`/property/${encodeURIComponent(prop.slug || prop.id)}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
                                         {prop.title}
                                     </a>
                                 )) || <div style={{ padding: '0.5rem' }}>{isLoading ? 'Loading...' : 'No properties listed'}</div>}
                             </div>
                         </div>
                     ) : (
-                        <div className="dropdown" style={{ position: 'relative' }}>
-                            <button style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
+                        <div className="dropdown" style={{ position: 'relative' }} onMouseEnter={() => onEnsureCatalogLoaded?.()} onFocus={() => onEnsureCatalogLoaded?.()}>
+                            <button type="button" onClick={() => onEnsureCatalogLoaded?.()} style={{ ...navLinkStyles, background: 'none', border: 'none', cursor: 'pointer' }}>
                                 Properties
                             </button>
                             <div className="dropdown-content" style={{
@@ -218,7 +222,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                 {Object.keys(listingsByCity).length > 0 ? Object.keys(listingsByCity).map(city => (
                                     <div key={city} className="submenu-trigger" style={{ position: 'relative' }}>
                                         <a
-                                            href={`/${encodeURIComponent(city.toLowerCase().replace(/\s+/g, '-'))}`}
+                                            href={cityRouteHref(city)}
                                             onClick={(e) => { if (onSelectCity) { e.preventDefault(); onSelectCity(city); } }}
                                             style={{ padding: '0.75rem 1rem', display: 'flex', justifyContent: 'space-between', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem', cursor: 'pointer' }}
                                             className="dropdown-item"
@@ -241,7 +245,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                                             zIndex: 1001
                                         }}>
                                             {listingsByCity[city].map(prop => (
-                                                <a key={prop.id} href={`/property/${prop.id}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
+                                                <a key={prop.id} href={`/property/${encodeURIComponent(prop.slug || prop.id)}`} style={{ padding: '0.5rem', borderRadius: 'var(--radius-sm)', textDecoration: 'none', color: 'inherit', transition: 'background 0.2s', fontSize: '0.9rem' }} className="dropdown-item">
                                                     {prop.title}
                                                 </a>
                                             ))}
@@ -380,6 +384,8 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                     >
                         About
                     </a>
+                    <a href="/locations" onClick={() => setIsMobileMenuOpen(false)}>Locations</a>
+                    <a href="/maps" onClick={() => setIsMobileMenuOpen(false)}>Maps</a>
                     <a href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Blog</a>
                     <a href="/#contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</a>
                 </div>

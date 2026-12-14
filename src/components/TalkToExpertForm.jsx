@@ -1,4 +1,6 @@
-import React, { useState } from 'react';
+'use client';
+
+import React, { useState, useRef } from 'react';
 import { X, Send, User, Mail, Phone, MessageSquare, CheckCircle, Loader2, AlertCircle } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
 import { submitLead } from '../services/crmService';
@@ -16,6 +18,7 @@ const TalkToExpertForm = ({ onClose }) => {
     const [error, setError] = useState(null);
     const [activeField, setActiveField] = useState(null);
     const [hoveredButton, setHoveredButton] = useState(null);
+    const renderedAt = useRef(Date.now());
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -26,12 +29,14 @@ const TalkToExpertForm = ({ onClose }) => {
                 ...formData,
                 mobile: formData.phone,
                 activityType: 'Note',
-                reason: 'Expert Consultation'
+                reason: 'Expert Consultation',
+                _renderedAt: renderedAt.current,
             });
             setIsSubmitted(true);
         } catch (err) {
             console.error('Submission failed:', err);
-            setError('Submission failed. Please try again or contact us.');
+            const serverErr = err?.response?.data?.details?.[0] || err?.response?.data?.error;
+            setError(serverErr || 'Submission failed. Please try again or contact us.');
         } finally {
             setLoading(false);
         }

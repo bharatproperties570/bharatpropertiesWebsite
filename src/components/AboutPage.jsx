@@ -1,284 +1,249 @@
 import React from 'react';
-import { MapPin, CheckCircle, Target, MessageSquare, Quote, Globe, Building2, Briefcase, Zap, Shield } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { Building2, CheckCircle, MapPin, ShieldCheck, Target, Users } from 'lucide-react';
 import ReraBadge from './ReraBadge';
+import Breadcrumbs from './Breadcrumbs';
+import { BRANCHES } from '../lib/seo';
+import { CITY_DATA } from '../data/cityData';
 
-const AboutPage = ({ onBookConsultation, onTalkToExpert }) => {
+export default function AboutPage({ onBookConsultation, onTalkToExpert, breadcrumbs = [] }) {
     return (
-        <div style={{ backgroundColor: '#fff', minHeight: '100vh', paddingTop: '100px' }}>
+        <div className="about-page" style={{ backgroundColor: '#ffffff', color: 'var(--color-text-main)' }}>
             {/* Hero Section */}
-            <section style={{
-                padding: '6rem 0',
-                background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)',
-                color: 'white',
-                textAlign: 'center',
-                position: 'relative',
-                overflow: 'hidden'
-            }}>
-                <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.1, backgroundImage: 'radial-gradient(circle at 2px 2px, white 1px, transparent 0)', backgroundSize: '40px 40px' }}></div>
-                <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-                    <h1 style={{ fontSize: '3.5rem', fontWeight: 900, marginBottom: '1.5rem', letterSpacing: '-0.02em' }}>
-                        🏢 About Us – <span style={{ color: 'var(--color-primary)' }}>Bharat Properties</span>
-                    </h1>
-                    <div style={{ marginBottom: '1.5rem' }}>
-                        <ReraBadge />
+            <section
+                style={{
+                    background: 'var(--grad-primary)',
+                    color: '#ffffff',
+                    padding: '6.5rem 0 4.5rem',
+                }}
+            >
+                <div className="container">
+                    <Breadcrumbs items={breadcrumbs} tone="dark" />
+                    <div style={{ maxWidth: '780px', marginTop: '0.5rem' }}>
+                        <span
+                            style={{
+                                display: 'inline-block',
+                                fontSize: '0.85rem',
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.12em',
+                                color: '#fbbf24',
+                                marginBottom: '0.9rem',
+                            }}
+                        >
+                            About Bharat Properties
+                        </span>
+                        <h1
+                            style={{
+                                fontSize: 'clamp(2.1rem, 4.2vw, 3.25rem)',
+                                fontWeight: 800,
+                                marginBottom: '1.25rem',
+                                color: '#ffffff',
+                                lineHeight: 1.15,
+                            }}
+                        >
+                            Documentation-First Real Estate Advisory Across Haryana, Punjab &amp; Chandigarh
+                        </h1>
+                        <p style={{ fontSize: '1.1rem', color: '#e2e8f0', lineHeight: 1.75, marginBottom: '1.75rem' }}>
+                            From residential plots and family homes to commercial SCOs and industrial parcels, Bharat Properties connects buyers and property owners across Kurukshetra and the Chandigarh Tricity region with on-ground market knowledge and transparent due-diligence guidance.
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.9rem' }}>
+                            <button
+                                type="button"
+                                onClick={onBookConsultation}
+                                style={{
+                                    padding: '0.85rem 1.75rem',
+                                    borderRadius: '10px',
+                                    background: '#fbbf24',
+                                    color: '#0f172a',
+                                    fontWeight: 700,
+                                    fontSize: '0.95rem',
+                                }}
+                            >
+                                Schedule Consultation
+                            </button>
+                            <button
+                                type="button"
+                                onClick={onTalkToExpert}
+                                style={{
+                                    padding: '0.85rem 1.75rem',
+                                    borderRadius: '10px',
+                                    background: 'rgba(255,255,255,0.1)',
+                                    border: '1px solid rgba(255,255,255,0.3)',
+                                    color: '#ffffff',
+                                    fontWeight: 600,
+                                    fontSize: '0.95rem',
+                                }}
+                            >
+                                Talk to an Advisor
+                            </button>
+                        </div>
                     </div>
-                    <p style={{ fontSize: '1.3rem', maxWidth: '800px', margin: '0 auto', lineHeight: '1.6', opacity: 0.9 }}>
-                        Bharat Properties ek trusted aur fast-growing real estate consultancy hai jo North India ke key cities me buyers, sellers aur investors ko verified, transparent aur result-oriented property solutions provide karti hai.
-                    </p>
                 </div>
             </section>
 
-            {/* Presence Section */}
-            <section style={{ padding: '5rem 0' }}>
-                <div className="container">
-                    <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A', marginBottom: '1rem' }}>
-                            🌍 Our Presence – North India Coverage
+            {/* Primary Markets & Core Story */}
+            <section style={{ padding: '4.5rem 0', backgroundColor: '#f8fafc' }}>
+                <div
+                    className="container"
+                    style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                        gap: '3rem',
+                        alignItems: 'center',
+                    }}
+                >
+                    <div
+                        style={{
+                            position: 'relative',
+                            height: '380px',
+                            borderRadius: '20px',
+                            overflow: 'hidden',
+                            boxShadow: 'var(--shadow-lg)',
+                        }}
+                    >
+                        <Image
+                            src="/images/kurukshetra_drone.png"
+                            alt="Kurukshetra real estate and urban skyline — Bharat Properties"
+                            fill
+                            sizes="(max-width: 768px) 100vw, 50vw"
+                            style={{ objectFit: 'cover' }}
+                        />
+                    </div>
+
+                    <div>
+                        <span style={{ color: 'var(--color-accent)', fontWeight: 700, fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                            Regional Coverage
+                        </span>
+                        <h2 style={{ fontSize: '2rem', marginTop: '0.4rem', marginBottom: '1rem', color: 'var(--color-primary)' }}>
+                            Grounded Local Presence, Active Service Areas
                         </h2>
-                        <p style={{ fontSize: '1.1rem', color: '#64748b', maxWidth: '700px', margin: '0 auto' }}>
-                            Hum sirf Kurukshetra tak limited nahi hain. Aaj Bharat Properties North India ke multiple prime real estate markets me actively kaam karta hai.
+                        <p style={{ color: 'var(--color-secondary)', lineHeight: 1.75, marginBottom: '1.25rem' }}>
+                            Operating from our Headquarters in Sector 3 Market, Kurukshetra, and our regional branch on PR 7 Airport Road, Sector 82 Industrial Area, Mohali, our team guides end-users and commercial buyers across seven core North Indian real estate hubs.
+                        </p>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1.5rem' }}>
+                            {CITY_DATA.map((c) => (
+                                <Link
+                                    key={c.slug}
+                                    href={`/${c.slug}`}
+                                    style={{
+                                        padding: '0.4rem 0.9rem',
+                                        borderRadius: '9999px',
+                                        background: '#ffffff',
+                                        border: '1px solid #cbd5e1',
+                                        fontSize: '0.88rem',
+                                        fontWeight: 600,
+                                        color: 'var(--color-primary)',
+                                    }}
+                                >
+                                    {c.name}
+                                </Link>
+                            ))}
+                        </div>
+                        <ReraBadge />
+                    </div>
+                </div>
+            </section>
+
+            {/* How We Work */}
+            <section style={{ padding: '4.5rem 0', backgroundColor: '#ffffff' }}>
+                <div className="container">
+                    <div style={{ textAlign: 'center', maxWidth: '680px', margin: '0 auto 3rem' }}>
+                        <h2 style={{ fontSize: '2rem', marginBottom: '0.75rem', color: 'var(--color-primary)' }}>
+                            How Bharat Properties Supports Every Transaction
+                        </h2>
+                        <p style={{ color: 'var(--color-text-muted)' }}>
+                            Every property decision involves legal title, municipal planning norms, and practical location trade-offs. We focus on clear steps rather than sales pressure.
                         </p>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem' }}>
-                        <div style={cardStyle}>
-                            <h3 style={cityTitleStyle}>Haryana</h3>
-                            <p style={cityListStyle}>Kurukshetra, Karnal, Ambala, Panipat, Hisar, Kaithal, Jind, Gurugram (Gurgaon), Faridabad</p>
-                        </div>
-                        <div style={cardStyle}>
-                            <h3 style={cityTitleStyle}>Chandigarh Tricity</h3>
-                            <p style={cityListStyle}>Chandigarh, Mohali, Panchkula</p>
-                        </div>
-                        <div style={cardStyle}>
-                            <h3 style={cityTitleStyle}>Punjab</h3>
-                            <p style={cityListStyle}>Patiala, Ludhiana, Jalandhar, Amritsar</p>
-                        </div>
-                        <div style={cardStyle}>
-                            <h3 style={cityTitleStyle}>NCR</h3>
-                            <p style={cityListStyle}>Delhi, Noida</p>
-                        </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem' }}>
+                        {[
+                            {
+                                icon: ShieldCheck,
+                                title: 'Pre-Transaction Record Checks',
+                                body: 'We help buyers review ownership deeds, HSVP/GMADA re-allotment records, and publicly visible RERA status before executing agreements.',
+                            },
+                            {
+                                icon: Building2,
+                                title: 'Residential, Commercial & Land',
+                                body: 'Advisory coverage across sectoral plots, builder floors, gated flats, commercial SCOs/booths, and verified agricultural/periphery parcels.',
+                            },
+                            {
+                                icon: Target,
+                                title: 'On-Ground Site Inspections',
+                                body: 'Guided site visits across Kurukshetra and Greater Mohali–Chandigarh so buyers evaluate road widths, neighbourhood context, and actual construction.',
+                            },
+                            {
+                                icon: Users,
+                                title: 'Direct Branch Accountability',
+                                body: 'Reach our teams directly at physical offices in Kurukshetra (+91-9991333570) and Mohali (+91-9991000570) with consistent documentation support.',
+                            },
+                        ].map((card) => {
+                            const Icon = card.icon;
+                            return (
+                                <div
+                                    key={card.title}
+                                    style={{
+                                        padding: '1.75rem',
+                                        borderRadius: '16px',
+                                        background: '#f8fafc',
+                                        border: '1px solid #e2e8f0',
+                                    }}
+                                >
+                                    <Icon size={24} style={{ color: 'var(--color-accent)', marginBottom: '0.85rem' }} aria-hidden="true" />
+                                    <h3 style={{ fontSize: '1.15rem', marginBottom: '0.6rem', color: 'var(--color-primary)' }}>{card.title}</h3>
+                                    <p style={{ fontSize: '0.93rem', color: '#475569', lineHeight: 1.65, margin: 0 }}>{card.body}</p>
+                                </div>
+                            );
+                        })}
                     </div>
                 </div>
             </section>
 
-            {/* Services Section */}
-            <section style={{ padding: '5rem 0', backgroundColor: '#F8FAFC' }}>
+            {/* Verified Offices */}
+            <section style={{ padding: '4rem 0', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
                 <div className="container">
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '4rem', alignItems: 'center' }}>
-                        <div>
-                            <h2 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A', marginBottom: '1.5rem' }}>
-                                🔍 Real Estate Services Across North India
-                            </h2>
-                            <p style={{ fontSize: '1.1rem', color: '#64748b', marginBottom: '2rem', lineHeight: '1.7' }}>
-                                Bharat Properties ek one-stop real estate solution hai jahan aapko milta hai:
-                            </p>
-                            <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '1rem' }}>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Property for Sale in North India</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Residential Plots, Houses & Floors</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Commercial Shops, Offices, SCOs</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Industrial or agricultural properties</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Direct Owner & Developer Properties</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Investor & Joint Venture (JV) Deals</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Bank Auction & Institutional Properties</li>
-                            </ul>
-                        </div>
-                        <div style={{ position: 'relative' }}>
-                            <img
-                                src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=1000&q=80"
-                                alt="Modern Office"
-                                style={{ width: '100%', borderRadius: '24px', boxShadow: '0 25px 50px -12px rgba(0,0,0,0.15)' }}
-                            />
-                            <div style={{ position: 'absolute', bottom: '-20px', left: '-20px', backgroundColor: 'var(--color-primary)', color: 'white', padding: '1.5rem', borderRadius: '16px', boxShadow: '0 10px 20px rgba(0,0,0,0.1)' }}>
-                                <Briefcase size={32} />
-                                <div style={{ fontWeight: 800, fontSize: '1.2rem', marginTop: '8px' }}>Verified Listings</div>
+                    <h2 style={{ fontSize: '1.75rem', marginBottom: '1.5rem', color: 'var(--color-primary)', textAlign: 'center' }}>
+                        Visit Our Verified Offices
+                    </h2>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '1.5rem' }}>
+                        {BRANCHES.map((branch) => (
+                            <div
+                                key={branch.id}
+                                style={{
+                                    padding: '1.75rem',
+                                    borderRadius: '16px',
+                                    background: '#ffffff',
+                                    border: '1px solid #e2e8f0',
+                                }}
+                            >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)', fontWeight: 700, marginBottom: '0.5rem' }}>
+                                    <MapPin size={18} style={{ color: 'var(--color-accent)' }} aria-hidden="true" />
+                                    <span>{branch.name}</span>
+                                </div>
+                                <p style={{ color: '#475569', fontSize: '0.95rem', marginBottom: '0.5rem' }}>{branch.displayAddress}</p>
+                                <p style={{ color: 'var(--color-primary)', fontWeight: 600, fontSize: '0.95rem', marginBottom: '1rem' }}>
+                                    Phone: <a href={`tel:${branch.phone.replace(/[^+\d]/g, '')}`}>{branch.phone}</a>
+                                </p>
+                                <a
+                                    href={branch.mapUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{ fontWeight: 600, color: 'var(--color-accent)', fontSize: '0.9rem' }}
+                                >
+                                    Get Google Maps Directions →
+                                </a>
                             </div>
-                        </div>
+                        ))}
                     </div>
-                </div>
-            </section>
-
-            {/* Why Trust Section */}
-            <section style={{ padding: '5rem 0' }}>
-                <div className="container">
-                    <div style={{ textAlign: 'center', marginBottom: '4rem' }}>
-                        <h2 style={{ fontSize: '2.5rem', fontWeight: 800, color: '#0F172A' }}>
-                            ⭐ Why Bharat Properties is Trusted
-                        </h2>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
-                        <div style={featureCardStyle}>
-                            <Zap color="var(--color-primary)" size={40} style={{ marginBottom: '1.5rem' }} />
-                            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>Verified & Genuine</h3>
-                            <p style={{ color: '#64748b' }}>Hum sirf verified properties deal karte hain. No fake listings.</p>
-                        </div>
-                        <div style={featureCardStyle}>
-                            <Globe color="var(--color-primary)" size={40} style={{ marginBottom: '1.5rem' }} />
-                            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>Multi-city Expertise</h3>
-                            <p style={{ color: '#64748b' }}>North India ke har major city ka real estate market ka gehra gyan.</p>
-                        </div>
-                        <div style={featureCardStyle}>
-                            <Shield color="var(--color-primary)" size={40} style={{ marginBottom: '1.5rem' }} />
-                            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>Transparent Process</h3>
-                            <p style={{ color: '#64748b' }}>Poore process me transparency aur trust hamari priority hai.</p>
-                        </div>
-                        <div style={featureCardStyle}>
-                            <Building2 color="var(--color-primary)" size={40} style={{ marginBottom: '1.5rem' }} />
-                            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '1rem' }}>CRM Integration</h3>
-                            <p style={{ color: '#64748b' }}>Professional CRM-based working system se faster service.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* SEO & Platform Section */}
-            <section style={{ padding: '5rem 0', backgroundColor: '#F1F5F9' }}>
-                <div className="container">
-                    <div style={{ textAlign: 'center', maxWidth: '800px', margin: '0 auto' }}>
-                        <h2 style={{ fontSize: '2.2rem', fontWeight: 800, color: '#0F172A', marginBottom: '2rem' }}>
-                            📈 Digital-Driven Real Estate Platform
-                        </h2>
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem', textAlign: 'left' }}>
-                            <div style={listItemStyle}>✅ Verified properties online available</div>
-                            <div style={listItemStyle}>✅ City-wise & sector-wise listings</div>
-                            <div style={listItemStyle}>✅ Clear, updated information</div>
-                            <div style={listItemStyle}>✅ Professional enquiry handling</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Mission Section */}
-            <section style={{ padding: '4rem 0', textAlign: 'center' }}>
-                <div className="container">
-                    <Target size={48} color="var(--color-primary)" style={{ margin: '0 auto 1.5rem' }} />
-                    <h2 style={{ fontSize: '2rem', fontWeight: 800, color: '#0F172A', marginBottom: '1rem' }}>Our Mission</h2>
-                    <p style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--color-primary)', fontStyle: 'italic' }}>
-                        “North India me real estate ko transparent, professional aur stress-free banana.”
+                    <p style={{ textAlign: 'center', marginTop: '2rem', fontSize: '0.88rem', color: 'var(--color-text-muted)' }}>
+                        <CheckCircle size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} aria-hidden="true" />
+                        Buyers are always advised to independently verify RERA registrations and official revenue/authority title records prior to closing any transaction.
                     </p>
-                </div>
-            </section>
-
-            {/* Founder Section */}
-            <section style={{ padding: '6rem 0', backgroundColor: '#F8FAFC' }}>
-                <div className="container">
-                    <div style={{ maxWidth: '900px', margin: '0 auto', backgroundColor: 'white', padding: '4rem', borderRadius: '32px', boxShadow: '0 20px 40px rgba(0,0,0,0.05)', position: 'relative' }}>
-                        <Quote size={60} color="#E2E8F0" style={{ position: 'absolute', top: '20px', left: '20px' }} />
-                        <h2 style={{ fontSize: '2.2rem', fontWeight: 800, textAlign: 'center', marginBottom: '3rem' }}>
-                            👤 CEO & Founder’s Message
-                        </h2>
-                        <div style={{ fontSize: '1.2rem', lineHeight: '1.8', color: '#334155', marginBottom: '2rem', fontWeight: 500 }}>
-                            <p style={{ fontWeight: 800, fontSize: '1.4rem', marginBottom: '1.5rem', color: 'var(--color-primary)' }}>Bharat Properties</p>
-
-                            <p style={{ fontStyle: 'italic', marginBottom: '1.5rem' }}>
-                                “Bharat Properties ki shuruaat ek simple soch ke saath hui thi —<br />
-                                real estate ko honest, transparent aur professional banana.”
-                            </p>
-
-                            <p style={{ marginBottom: '1.5rem' }}>
-                                Aaj jab hum Kurukshetra se le kar North India ke multiple cities me kaam kar rahe hain,<br />
-                                to humari priority ab bhi wahi hai:
-                            </p>
-
-                            <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '0.8rem', marginBottom: '1.5rem' }}>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Client ko genuine options dena</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> False promises se door rehna</li>
-                                <li style={listItemStyle}><CheckCircle size={18} color="var(--color-primary)" /> Har deal me clarity aur trust maintain karna</li>
-                            </ul>
-
-                            <p style={{ marginBottom: '1.5rem' }}>
-                                Main manta hoon ki real estate sirf buying-selling ka kaam nahi hai,<br />
-                                ye logon ke life decisions se juda hota hai.<br />
-                                Isliye Bharat Properties me hum sirf deal close karne par focus nahi karte,<br />
-                                balki client ko sahi decision lene me guide karte hain.
-                            </p>
-
-                            <p>
-                                Chahe aap property buy, sell ya invest karna chahte ho,<br />
-                                hum aapke saath ek long-term, transparent aur safe real estate journey banana chahte hain.”
-                            </p>
-                        </div>
-                        <div style={{ textAlign: 'center', borderTop: '1px solid #E2E8F0', paddingTop: '2rem' }}>
-                            <div style={{ fontWeight: 800, fontSize: '1.4rem' }}>— CEO & Founder</div>
-                            <div style={{ fontWeight: 700, fontSize: '1.1rem', color: '#1e293b', marginBottom: '4px' }}>Bharat Properties</div>
-                            <div style={{ color: '#64748b', marginTop: '4px' }}>Expert Consultant Since 2001</div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Final CTA */}
-            <section style={{ padding: '5rem 0', textAlign: 'center', backgroundColor: 'var(--color-primary)', color: 'white' }}>
-                <div className="container">
-                    <h2 style={{ fontSize: '2.5rem', fontWeight: 900, marginBottom: '2rem' }}>📞 Connect with Bharat Properties</h2>
-                    <p style={{ fontSize: '1.2rem', marginBottom: '3rem', opacity: 0.9 }}>
-                        Agar aap North India ke kisi bhi city me property buy, sell ya invest karna chahte hain, <br />
-                        to Bharat Properties aapka trusted real estate partner hai.
-                    </p>
-                    <div style={{ display: 'flex', gap: '1.5rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-                        <button onClick={onBookConsultation} style={ctaButtonStyle}>Book a Consultation</button>
-                        <button onClick={onTalkToExpert} style={{ ...ctaButtonStyle, backgroundColor: 'white', color: 'var(--color-primary)' }}>Talk to Experts</button>
-                    </div>
                 </div>
             </section>
         </div>
     );
-};
-
-const cardStyle = {
-    padding: '2rem',
-    backgroundColor: 'white',
-    borderRadius: '20px',
-    boxShadow: '0 10px 30px rgba(0,0,0,0.05)',
-    border: '1px solid #F1F5F9',
-    transition: 'transform 0.3s ease'
-};
-
-const cityTitleStyle = {
-    fontSize: '1.3rem',
-    fontWeight: 800,
-    color: 'var(--color-primary)',
-    marginBottom: '1rem',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px'
-};
-
-const cityListStyle = {
-    fontSize: '0.95rem',
-    color: '#64748b',
-    lineHeight: '1.6'
-};
-
-const listItemStyle = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '12px',
-    fontSize: '1.1rem',
-    fontWeight: 600,
-    color: '#334155'
-};
-
-const featureCardStyle = {
-    padding: '2.5rem',
-    backgroundColor: '#fff',
-    borderRadius: '24px',
-    boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
-    border: '1px solid #F1F5F9',
-    textAlign: 'center'
-};
-
-const ctaButtonStyle = {
-    padding: '1.2rem 2.5rem',
-    borderRadius: '16px',
-    border: 'none',
-    fontWeight: 800,
-    fontSize: '1.1rem',
-    cursor: 'pointer',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    color: 'white',
-    backdropFilter: 'blur(10px)',
-    transition: 'all 0.3s ease'
-};
-
-export default AboutPage;
+}

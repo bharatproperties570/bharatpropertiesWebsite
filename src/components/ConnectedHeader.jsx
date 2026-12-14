@@ -1,24 +1,37 @@
 'use client';
+
 import React from 'react';
-import Header from './Header'; // The original dumb component
+import Header from './Header';
 import { useGlobal } from '../context/GlobalContext';
 import { useRouter } from 'next/navigation';
+import { citySlug } from '../lib/seo';
+import { isAllowedCity } from '../data/cityData';
 
 export default function ConnectedHeader() {
-    const { setShowPostProperty, setShowConsultationModal, selectedCity, setSelectedCity, groupedData, loading } = useGlobal();
+    const {
+        setShowPostProperty,
+        setShowConsultationModal,
+        selectedCity,
+        setSelectedCity,
+        groupedData,
+        loading,
+        loadHeaderCatalog,
+    } = useGlobal();
     const router = useRouter();
 
     const handleSelectCity = (city) => {
         setSelectedCity(city);
-        // Also navigate if not already there?
-        // App.jsx: setSelectedCity(city); setCurrentView('CITY');
-        router.push(`/${city}`);
+        if (city && isAllowedCity(city)) {
+            router.push(`/${citySlug(city)}`);
+        } else if (city) {
+            router.push(`/search?city=${encodeURIComponent(city)}`);
+        }
     };
 
     const handleLogoClick = () => {
         setSelectedCity(null);
         router.push('/');
-    }
+    };
 
     const handleAbout = () => router.push('/about');
 
@@ -32,6 +45,7 @@ export default function ConnectedHeader() {
             onAboutClick={handleAbout}
             groupedData={groupedData}
             isLoading={loading}
+            onEnsureCatalogLoaded={loadHeaderCatalog}
         />
     );
 }

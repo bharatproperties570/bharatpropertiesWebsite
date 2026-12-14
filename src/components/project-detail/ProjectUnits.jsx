@@ -34,7 +34,10 @@ const ProjectUnits = ({ unitSizes, floorPlans }) => {
                         </h2>
                     </div>
                     {floorPlans && floorPlans.length > 0 && (
-                        <button style={{
+                        <button
+                            type="button"
+                            onClick={() => document.getElementById('visit-form')?.scrollIntoView({ behavior: 'smooth' })}
+                            style={{
                             padding: '1rem 2rem',
                             backgroundColor: '#0F172A',
                             color: 'white',
@@ -48,17 +51,9 @@ const ProjectUnits = ({ unitSizes, floorPlans }) => {
                             transition: 'all 0.3s ease',
                             boxShadow: '0 10px 15px -3px rgba(15, 23, 42, 0.2)'
                         }}
-                            onMouseEnter={(e) => {
-                                e.currentTarget.style.transform = 'translateY(-2px)';
-                                e.currentTarget.style.backgroundColor = 'var(--color-primary)';
-                            }}
-                            onMouseLeave={(e) => {
-                                e.currentTarget.style.transform = 'translateY(0)';
-                                e.currentTarget.style.backgroundColor = '#0F172A';
-                            }}
                         >
-                            <Download size={20} />
-                            Download Brochure
+                            <Download size={20} aria-hidden="true" />
+                            Request Brochure / Floor Plans
                         </button>
                     )}
                 </div>
@@ -150,7 +145,10 @@ const ProjectUnits = ({ unitSizes, floorPlans }) => {
                                     </div>
 
                                     {/* Action Button */}
-                                    <button style={{
+                                    <button
+                                        type="button"
+                                        onClick={() => document.getElementById('visit-form')?.scrollIntoView({ behavior: 'smooth' })}
+                                        style={{
                                         width: '100%',
                                         height: '56px',
                                         backgroundColor: 'white',
@@ -166,18 +164,8 @@ const ProjectUnits = ({ unitSizes, floorPlans }) => {
                                         justifyContent: 'center',
                                         gap: '8px'
                                     }}
-                                        onMouseEnter={(e) => {
-                                            e.currentTarget.style.borderColor = 'var(--color-primary)';
-                                            e.currentTarget.style.color = 'var(--color-primary)';
-                                            e.currentTarget.style.backgroundColor = 'var(--color-primary)05';
-                                        }}
-                                        onMouseLeave={(e) => {
-                                            e.currentTarget.style.borderColor = '#e2e8f0';
-                                            e.currentTarget.style.color = '#1e293b';
-                                            e.currentTarget.style.backgroundColor = 'white';
-                                        }}
                                     >
-                                        Plan Details <ArrowRight size={18} />
+                                        Request Unit Details <ArrowRight size={18} aria-hidden="true" />
                                     </button>
                                 </div>
                             ))}

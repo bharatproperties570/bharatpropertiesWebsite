@@ -1,7 +1,11 @@
+'use client';
+
 import React from 'react';
 import { Heart, X, ArrowRight, Trash2 } from 'lucide-react';
+import { useGlobal } from '../context/GlobalContext';
 
 const WishlistPanel = ({ isOpen, onClose, items, onRemove }) => {
+    const { setShowConsultationModal } = useGlobal();
     return (
         <>
             {/* Backdrop */}
@@ -85,7 +89,14 @@ const WishlistPanel = ({ isOpen, onClose, items, onRemove }) => {
 
                 {items.length > 0 && (
                     <div style={{ padding: '2rem', borderTop: '1px solid #f1f5f9' }}>
-                        <button className="btn-premium" style={{
+                        <button
+                            type="button"
+                            onClick={() => {
+                                onClose?.();
+                                setShowConsultationModal?.(true);
+                            }}
+                            className="btn-premium"
+                            style={{
                             width: '100%',
                             backgroundColor: 'var(--color-primary)',
                             color: 'white',
@@ -94,7 +105,7 @@ const WishlistPanel = ({ isOpen, onClose, items, onRemove }) => {
                             justifyContent: 'center',
                             gap: '0.75rem'
                         }}>
-                            Inquire for All <ArrowRight size={18} />
+                            Inquire for All <ArrowRight size={18} aria-hidden="true" />
                         </button>
                     </div>
                 )}

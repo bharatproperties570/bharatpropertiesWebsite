@@ -13,13 +13,13 @@ import ProjectComparison from './ProjectComparison';
 import PropertyComparison from './PropertyComparison';
 import PropertyMapView from './PropertyMapView';
 import Chatbot from './Chatbot';
-import { Heart, MessageCircle } from 'lucide-react'; // MapPin not used in floating buttons directly? Checked App.jsx
-import { PROPERTY_DATA } from '../data/propertyData';
+import { Heart, MessageCircle } from 'lucide-react';
 
 export default function ClientUI() {
     const router = useRouter();
     const {
         selectedCity,
+        allListings,
         wishlist, setWishlist, showWishlist, setShowWishlist,
         comparisonProjects, handleAddComparisonProject, handleRemoveFromComparison, showComparison, setShowComparison,
         comparisonProperties, handleAddToPropertyComparison, handleRemoveFromPropertyComparison, showPropertyComparison, setShowPropertyComparison,
@@ -31,14 +31,24 @@ export default function ClientUI() {
         showMapView, setShowMapView
     } = useGlobal();
 
-    const handleSelectProperty = (id) => {
+    const handleSelectProperty = (idOrItem) => {
+        const target =
+            typeof idOrItem === 'object' && idOrItem !== null
+                ? idOrItem
+                : allListings.find((l) => l.id === idOrItem || l.slug === idOrItem);
+        const slugOrId = target?.slug || target?.id || idOrItem;
         setShowMapView(false);
-        router.push(`/property/${id}`);
+        if (slugOrId) {
+            router.push(`/property/${encodeURIComponent(slugOrId)}`);
+        }
     };
 
     const mapProperties = selectedCity
-        ? PROPERTY_DATA.filter(p => p.location === selectedCity)
-        : PROPERTY_DATA;
+        ? (allListings || []).filter((p) => {
+              const cityVal = typeof p.location === 'object' ? p.location?.city : p.location;
+              return String(cityVal || '').toLowerCase() === selectedCity.toLowerCase();
+          })
+        : allListings || [];
 
     return (
         <>

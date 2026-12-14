@@ -1,10 +1,8 @@
-import React, { useEffect } from 'react';
+import React from 'react';
+import Link from 'next/link';
+import { EMAIL } from '../lib/seo';
 
 const PrivacyPolicy = () => {
-    useEffect(() => {
-        window.scrollTo(0, 0);
-    }, []);
-
     const styles = {
         container: {
             padding: '8rem 0 4rem',
@@ -54,7 +52,7 @@ const PrivacyPolicy = () => {
 
                 <div style={styles.section}>
                     <h1 style={styles.heading}>Privacy Policy</h1>
-                    <p style={styles.text}>Last Updated: {new Date().toLocaleDateString()}</p>
+                    <p style={styles.text}>Last Reviewed: March 2026</p>
                     <p style={styles.text}>
                         Welcome to Bharat Properties. We are committed to protecting your privacy and ensuring you have a positive experience on our website and in using our services.
                         This policy outlines our data handling practices and your rights.
@@ -149,8 +147,8 @@ const PrivacyPolicy = () => {
                     <h2 style={styles.subheading}>6. Contact Us</h2>
                     <p style={styles.text}>If you have any questions about this Privacy Policy, please contact us:</p>
                     <ul style={styles.list}>
-                        <li style={styles.listItem}>By email: privacy&#64;bharatproperties.co</li>
-                        <li style={styles.listItem}>By visiting this page on our website: <a href="#contact" style={{ color: 'var(--color-primary)' }}>Contact Page</a></li>
+                        <li style={styles.listItem}>By email: <a href={`mailto:${EMAIL}`} style={{ color: 'var(--color-primary)' }}>{EMAIL}</a></li>
+                        <li style={styles.listItem}>By visiting this page on our website: <Link href="/#contact" style={{ color: 'var(--color-primary)' }}>Contact Section</Link></li>
                     </ul>
                 </div>
 

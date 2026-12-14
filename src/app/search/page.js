@@ -10,7 +10,9 @@ import SkeletonLoader from '../../components/SkeletonLoader';
 function SearchContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
-    const q = searchParams.get('q') || '';
+    const q = (searchParams.get('q') || '').trim();
+    const cityFilter = (searchParams.get('city') || '').trim();
+    const categoryFilter = (searchParams.get('category') || '').trim();
     const { wishlist, handleToggleWishlist, handleAddToPropertyComparison } = useGlobal();
     const [properties, setProperties] = React.useState([]);
     const [loading, setLoading] = React.useState(true);
@@ -21,24 +23,23 @@ function SearchContent() {
             try {
                 setLoading(true);
                 const [listingsData, projectsData] = await Promise.all([
-                    fetchListings(),
-                    fetchProjects()
+                    fetchListings({ limit: 500 }),
+                    fetchProjects(),
                 ]);
-                
-                // Tag projects so SearchResults can handle them if needed, or just combine
+
                 const combined = [
-                    ...listingsData,
-                    ...projectsData.map(proj => ({
+                    ...(Array.isArray(listingsData) ? listingsData : []),
+                    ...(Array.isArray(projectsData) ? projectsData : []).map((proj) => ({
                         ...proj,
                         isProject: true,
-                        title: proj.name, // Mapping for search consistency
+                        title: proj.name,
                         image: proj.images?.[0] || proj.image,
-                        // For projects, we display the starting price in the search result
                         price: proj.unitSizes?.[0]?.price || 'Contact for Price',
-                        type: 'Project', // Keep it simple for search filter
-                    }))
+                        type: 'Project',
+                        category: proj.category || 'Project',
+                    })),
                 ];
-                
+
                 setProperties(combined);
             } catch (error) {
                 console.error('Error loading search results:', error);
@@ -51,26 +52,55 @@ function SearchContent() {
 
     React.useEffect(() => {
         const lowerTerm = q.toLowerCase();
-        const filtered = q
-            ? properties.filter(p =>
-                (p.title || '').toString().toLowerCase().includes(lowerTerm) ||
-                (typeof p.location === 'object' ? p.location.city.toLowerCase().includes(lowerTerm) : (p.location || '').toString().toLowerCase().includes(lowerTerm)) ||
-                (p.type || '').toString().toLowerCase().includes(lowerTerm) ||
-                (p.locationSearch || '').toString().toLowerCase().includes(lowerTerm)
-            )
-            : properties;
-        setFilteredProperties(filtered);
-    }, [q, properties]);
+        const lowerCity = cityFilter.toLowerCase();
+        const lowerCategory = categoryFilter.toLowerCase();
 
-    const handleSelectProperty = (id) => {
-        router.push(`/property/${id}`);
+        const filtered = properties.filter((p) => {
+            const locText =
+                typeof p.location === 'object'
+                    ? [p.location?.city, p.location?.locality, p.location?.address].filter(Boolean).join(' ')
+                    : String(p.location || '');
+            const cityText =
+                typeof p.location === 'object'
+                    ? String(p.location?.city || '')
+                    : String(p.address?.city || p.location || '');
+
+            if (lowerCity && !cityText.toLowerCase().includes(lowerCity) && !locText.toLowerCase().includes(lowerCity)) {
+                return false;
+            }
+            if (lowerCategory) {
+                const catBlob = [p.category, p.subCategory, p.type, p.title].filter(Boolean).join(' ').toLowerCase();
+                if (!catBlob.includes(lowerCategory)) return false;
+            }
+            if (lowerTerm) {
+                const searchBlob = [p.title, locText, p.type, p.category, p.subCategory, p.locationSearch, p.unitNo]
+                    .filter(Boolean)
+                    .join(' ')
+                    .toLowerCase();
+                return searchBlob.includes(lowerTerm);
+            }
+            return true;
+        });
+
+        setFilteredProperties(filtered);
+    }, [q, cityFilter, categoryFilter, properties]);
+
+    const handleSelectProperty = (idOrItem) => {
+        const target =
+            typeof idOrItem === 'object' && idOrItem !== null
+                ? idOrItem
+                : properties.find((p) => p.id === idOrItem || p.slug === idOrItem);
+        const slugOrId = target?.slug || target?.id || idOrItem;
+        if (!slugOrId) return;
+        const routePrefix = target?.isProject ? '/project' : '/property';
+        router.push(`${routePrefix}/${encodeURIComponent(slugOrId)}`);
     };
 
-    const propertiesWithHandlers = filteredProperties.map(p => ({
+    const propertiesWithHandlers = filteredProperties.map((p) => ({
         ...p,
         onCompare: handleAddToPropertyComparison,
         onWishlist: handleToggleWishlist,
-        isWishlisted: wishlist.some(w => w.id === p.id)
+        isWishlisted: wishlist.some((w) => w.id === p.id),
     }));
 
     if (loading) {
@@ -81,10 +111,12 @@ function SearchContent() {
         );
     }
 
+    const searchHeading = [q, categoryFilter, cityFilter].filter(Boolean).join(' • ') || 'All Verified Markets';
+
     return (
         <SearchResults
             properties={propertiesWithHandlers}
-            searchTerm={q}
+            searchTerm={searchHeading}
             onPropertySelect={handleSelectProperty}
         />
     );
@@ -92,8 +124,8 @@ function SearchContent() {
 
 export default function SearchPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div className="container" style={{ marginTop: '120px' }}>Loading search results...</div>}>
             <SearchContent />
         </Suspense>
-    )
+    );
 }

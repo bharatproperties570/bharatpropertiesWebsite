@@ -1,6 +1,9 @@
-import React, { useState } from 'react';
+'use client';
+
+import React, { useState, useRef } from 'react';
 import { Star, Send, CheckCircle, X } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
+import { submitLead } from '../services/crmService';
 
 const FeedbackForm = ({ onClose }) => {
     const [formData, setFormData] = useState({
@@ -13,17 +16,36 @@ const FeedbackForm = ({ onClose }) => {
     });
     const [hoverRating, setHoverRating] = useState(0);
     const [submitted, setSubmitted] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const renderedAt = useRef(Date.now());
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
-        // In a real implementation, this would send to backend
-        console.log('Feedback submitted:', formData);
-        setSubmitted(true);
-        setTimeout(() => {
-            setSubmitted(false);
-            setFormData({ name: '', email: '', phone: '', rating: 0, review: '' });
-            if (onClose) onClose();
-        }, 3000);
+        setErrorMsg('');
+        setSubmitting(true);
+        try {
+            await submitLead({
+                name: formData.name,
+                countryCode: formData.countryCode,
+                mobile: formData.phone,
+                email: formData.email,
+                activityType: 'Note',
+                reason: 'Website Client Feedback',
+                remarks: `Rating: ${formData.rating}/5 — ${formData.review}`,
+                _renderedAt: renderedAt.current,
+            });
+            setSubmitted(true);
+            setTimeout(() => {
+                setSubmitted(false);
+                setFormData({ name: '', email: '', countryCode: '+91', phone: '', rating: 0, review: '' });
+                if (onClose) onClose();
+            }, 2500);
+        } catch (err) {
+            setErrorMsg(err?.response?.data?.message || 'Unable to submit feedback right now. Please try again shortly.');
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleChange = (e) => {
@@ -304,10 +326,15 @@ const FeedbackForm = ({ onClose }) => {
                             />
                         </div>
 
+                        {errorMsg && (
+                            <p role="alert" style={{ color: '#b91c1c', fontSize: '0.9rem', fontWeight: 600, marginBottom: '1rem' }}>
+                                {errorMsg}
+                            </p>
+                        )}
                         {/* Submit Button */}
                         <button
                             type="submit"
-                            disabled={!formData.name || !formData.email || !formData.phone || !formData.rating || !formData.review}
+                            disabled={submitting || !formData.name || !formData.email || !formData.phone || !formData.rating || !formData.review}
                             style={{
                                 width: '100%',
                                 padding: '1.25rem',

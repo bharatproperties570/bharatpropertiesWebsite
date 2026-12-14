@@ -1,64 +1,91 @@
+// Verified page metadata titles, descriptions, and keywords.
+// Do not include unverified statistics, fake ratings, or placeholder copy.
+
 export const SEO_DATA = {
     HOME: {
-        title: "Bharat Properties | Premium Real Estate in North India",
-        description: "Bharat Properties - Your trusted real estate consultant in Chandigarh, Mohali, Panchkula, and Kurukshetra. Buy, sell, or rent luxury projects and plots.",
-        keywords: "Real Estate Chandigarh, Buy Property Mohali, Luxury Apartments Panchkula, Plots in Kurukshetra, Bharat Properties, North India Real Estate"
-    },
-    CALCULATOR: {
-        title: "Home Loan Calculator | Bharat Properties",
-        description: "Calculate your home loan EMIs easily with Bharat Properties Home Loan Calculator. Planning your dream home simplified.",
-        keywords: "Home Loan EMI Calculator, Real Estate Finance, Mortgage Calculator India"
+        title: 'Bharat Properties | Real Estate in Kurukshetra, Mohali & Chandigarh',
+        description:
+            'Explore verified residential plots, homes, and commercial spaces in Kurukshetra, Mohali, Chandigarh, Panchkula, Zirakpur, Kharar, and New Chandigarh with Bharat Properties.',
+        keywords:
+            'Bharat Properties, Real Estate Kurukshetra, Real Estate Mohali, Chandigarh Properties, Panchkula Plots, Zirakpur Flats, Commercial Property Tricity',
     },
     ABOUT: {
-        title: "About Us | Bharat Properties - Real Estate Experts",
-        description: "Learn more about Bharat Properties, our mission, and our 15+ years of experience in North India's real estate market.",
-        keywords: "Bharat Properties About, Real Estate Consultants, Property Experts North India"
+        title: 'About Bharat Properties | Real Estate Advisory in Haryana & Punjab',
+        description:
+            'Learn about Bharat Properties, our offices in Kurukshetra (Sector 3 Market) and Mohali (Sector 82 Airport Road), and our documentation-first real estate advisory.',
     },
-    TERMS: {
-        title: "Terms and Conditions | Bharat Properties",
-        description: "Read the terms and conditions for using Bharat Properties' website and services.",
-        keywords: "Bharat Properties Terms, Privacy Policy, Legal"
+    BLOG: {
+        title: 'Real Estate Guides & Buyer Insights | Bharat Properties',
+        description:
+            'Practical property buying guides, RERA and revenue-record checklists, and local market insights across Kurukshetra, Mohali, Chandigarh, and Panchkula.',
+    },
+    LOCATIONS: {
+        title: 'Office Locations & Service Areas | Bharat Properties',
+        description:
+            'Visit Bharat Properties at Shop No 166, Sector 3 Market, Kurukshetra or PR 7 Airport Road, Sector 82 Industrial Area, Mohali. View coverage across 7 Tricity & Haryana hubs.',
+    },
+    MAPS: {
+        title: 'Explore Sector Maps & Property Locations | Bharat Properties',
+        description:
+            'Browse properties and sector layouts on our interactive map across Kurukshetra, Mohali, Chandigarh, Panchkula, Zirakpur, Kharar, and New Chandigarh.',
+    },
+    CALCULATOR: {
+        title: 'Home Loan EMI Calculator | Bharat Properties',
+        description:
+            'Estimate monthly home loan EMIs, total interest, and loan amortization schedules before planning your residential or commercial property purchase.',
     },
     PRIVACY: {
-        title: "Privacy Policy | Bharat Properties",
-        description: "Your privacy is important to us. Read how Bharat Properties protects your data.",
-        keywords: "Privacy Policy, Data Protection"
+        title: 'Privacy Policy | Bharat Properties',
+        description:
+            'Read how Bharat Properties collects, protects, and handles enquiry and contact details when you browse properties or request advisory support.',
+    },
+    TERMS: {
+        title: 'Terms and Conditions | Bharat Properties',
+        description:
+            'Review the terms, advisory disclaimers, and independent property-verification guidelines for using the Bharat Properties public website.',
     },
     CITIES: {
-        "Chandigarh": {
-            title: "Properties in Chandigarh | The City Beautiful | Bharat Properties",
-            description: "Explore luxury apartments, flats, and commercial properties in Chandigarh. Find your ideal home in India's best-planned city.",
-            keywords: "Chandigarh Real Estate, Luxury Flats Chandigarh, Buy Property Chandigarh, Sector 17, Sukhna Lake"
+        Kurukshetra: {
+            title: 'Properties in Kurukshetra | Plots, Homes & Commercial — Bharat Properties',
+            description:
+                'Find residential plots, builder floors, and commercial spaces across Sector 3, 5, 7, 13, 17, and Pipli Road in Kurukshetra with our Sector 3 HQ advisory team.',
+            keywords: 'Kurukshetra property, plots in Kurukshetra, HSVP Sector 3 7 13 Kurukshetra, commercial property Kurukshetra',
         },
-        "Mohali": {
-            title: "Real Estate in Mohali | IT Hub Living | Bharat Properties",
-            description: "Invest in upcoming residential projects and luxury flats in Mohali. Home to IT hubs and world-class infrastructure.",
-            keywords: "Mohali Properties, Flats in Mohali, Real Estate Mohali Punjab, Investment in Mohali"
+        Mohali: {
+            title: 'Properties in Mohali | Airport Road, Aerocity & IT City — Bharat Properties',
+            description:
+                'Explore GMADA plots, apartments, and commercial/industrial properties along PR 7 Airport Road, Sector 82, Aerocity, and IT City Mohali.',
+            keywords: 'Mohali real estate, Sector 82 Mohali industrial plots, Aerocity Mohali plots, IT City Mohali properties',
         },
-        "Panchkula": {
-            title: "Luxury Homes in Panchkula | Scenic Peace | Bharat Properties",
-            description: "Discover scenic residential plots and luxury villas in Panchkula. Experience tranquility at the foothills of Shivaliks.",
-            keywords: "Panchkula Real Estate, Plots in Panchkula, Luxury Villas Panchkula, Sector 20 Panchkula"
+        Chandigarh: {
+            title: 'Properties in Chandigarh | Independent Houses & Commercial SCOs',
+            description:
+                'Explore verified residential houses, society apartments, and prime Sector 17, 22, 34 & Industrial Area commercial spaces in Chandigarh.',
+            keywords: 'Chandigarh property, houses for sale in Chandigarh, SCO in Chandigarh, Estate Office Chandigarh property',
         },
-        "Kurukshetra": {
-            title: "Plots & Land in Kurukshetra | Spiritual Living | Bharat Properties",
-            description: "Explore residential plots and development land in the spiritual city of Kurukshetra. Best investment opportunities in Haryana.",
-            keywords: "Kurukshetra Real Estate, Plots for Sale Kurukshetra, Property in Kurukshetra, Piyush City"
+        Panchkula: {
+            title: 'Properties in Panchkula | MDC, Sector Plots & Flats — Bharat Properties',
+            description:
+                'Discover HSVP residential plots, Mansa Devi Complex residences, Sector 20 society flats, and commercial spaces in Panchkula, Haryana.',
+            keywords: 'Panchkula property, plots in Panchkula, MDC Panchkula, Sector 20 Panchkula flats',
         },
-        "Zirakpur": {
-            title: "Affordable Luxury in Zirakpur | Connectivity Hub | Bharat Properties",
-            description: "Search for premium 2/3 BHK flats in Zirakpur with excellent connectivity to Chandigarh and Ambala.",
-            keywords: "Zirakpur Real Estate, Flats in Zirakpur, VIP Road Zirakpur, Property for Sale"
+        Zirakpur: {
+            title: 'Properties in Zirakpur | PR 7 Airport Road, VIP Road & High-Rise Flats',
+            description:
+                'Browse RERA-registered apartments, builder floors, and highway commercial bays in Zirakpur along VIP Road, PR 7 Airport Road, and Peer Muchalla.',
+            keywords: 'Zirakpur flats, VIP Road Zirakpur, Peer Muchalla apartments, commercial space Zirakpur',
         },
-        "Kharar": {
-            title: "Emerging Market Kharar | New Projects | Bharat Properties",
-            description: "Find affordable homes and apartments in the rapidly growing market of Kharar. Ideal for first-time buyers.",
-            keywords: "Kharar Properties, Affordable Flats Kharar, Real Estate Kharar Mohali"
+        Kharar: {
+            title: 'Properties in Kharar | Plots, Builder Floors & Highway Retail',
+            description:
+                'Explore residential plots, independent floors, and commercial retail along Sunny Enclave, Sector 115, Sector 125, and NH-205A in Kharar.',
+            keywords: 'Kharar property, Sunny Enclave Kharar, Sector 115 Kharar plots, flats in Kharar',
         },
-        "New Chandigarh": {
-            title: "Smart Living in New Chandigarh | Future-Ready | Bharat Properties",
-            description: "Be part of the future with smart city projects in New Chandigarh. Premium eco-city living.",
-            keywords: "New Chandigarh Properties, Eco City New Chandigarh, DLF New Chandigarh"
-        }
-    }
+        'New Chandigarh': {
+            title: 'Properties in New Chandigarh | Eco City Plots, Villas & Townships',
+            description:
+                'Discover GMADA Eco City plots, Medicity commercial spaces, and master-planned township homes in New Chandigarh (Mullanpur LPA).',
+            keywords: 'New Chandigarh property, Eco City New Chandigarh, Mullanpur plots, villas in New Chandigarh',
+        },
+    },
 };

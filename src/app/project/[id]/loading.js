@@ -1,0 +1,9 @@
+export default function ProjectLoading() {
+    return (
+        <div style={{ padding: '7rem 1.5rem 4rem', maxWidth: '1280px', margin: '0 auto' }} aria-busy="true">
+            <div style={{ height: '1.25rem', width: '260px', background: '#e2e8f0', borderRadius: '8px', marginBottom: '1.25rem' }} />
+            <div style={{ height: '420px', width: '100%', background: '#e2e8f0', borderRadius: '16px', marginBottom: '2rem' }} />
+            <div style={{ height: '220px', background: '#e2e8f0', borderRadius: '12px' }} />
+        </div>
+    );
+}

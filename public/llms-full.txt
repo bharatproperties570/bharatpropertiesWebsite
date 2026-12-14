@@ -1,35 +1,20 @@
-# Bharat Properties - Full Context & Knowledge Specification
+# Bharat Properties — Full Knowledge Profile
 
-## Overview
-Bharat Properties is a regional real estate consultancy firm serving North India with physical offices in Haryana and Punjab. We specialize in buying, selling, and leasing residential land, plotted developments, apartments, villas, and commercial real estate.
+Bharat Properties is a real estate brokerage and advisory firm operating physically from two verified offices in North India:
+1. Headquarters: Shop No 166, Sector 3 Market, Kurukshetra, Haryana 136118 (Phone: +91-9991333570)
+2. Regional Branch: PR 7, Airport Road, Sector 82 Industrial Area, Mohali, Punjab (Phone: +91-9991000570)
 
-## Offices & Physical Presence
-- **Kurukshetra Headquarters:** Shop No 166, Sector 3 Market, Kurukshetra, Haryana 136118. Phone: +91-9991333570. Map: https://maps.app.goo.gl/Yfr1YSYGP1mrLbNR6
-- **Mohali Branch Office:** PR 7, Airport Road, Sector 82 Industrial Area, Mohali, Punjab. Phone: +91-9991000570, +91-9996000570. Map: https://maps.app.goo.gl/SrXsJrh5L23qLEtM6
+## Service Areas
+Active advisory and published listings cover seven verified hubs:
+- Kurukshetra (Haryana) — HSVP sectors (3, 4, 5, 7, 8, 13, 30), Pipli Road, NH-44 belt, Sector 17 market, and periphery land
+- Mohali (Punjab) — PR 7 Airport Road, Sector 82 Industrial Area, Aerocity, IT City, Sectors 66–71, 88–89, 115–117
+- Chandigarh (Union Territory) — Independent houses across northern/southern sectors, CHB/society flats, Sector 17/22/34 SCOs, Industrial Area Phase I & II
+- Panchkula (Haryana) — Mansa Devi Complex (MDC), Sectors 2–21, Sector 20 society flats, Trans-Ghaggar sectors (23–28), Pinjore–Kalka belt
+- Zirakpur (Punjab) — VIP Road, PR 7 Airport Ring Road, Peer Muchalla, Patiala Road, Ambala Highway apartments and commercial corridors
+- Kharar (Punjab) — Sunny Enclave, Sector 115, Gillco Valley, NH-205A builder floors, plotted colonies, and periphery parcels
+- New Chandigarh (Punjab) — GMADA Eco City I & II, Medicity, Madhya Marg Extension, and integrated RERA-licensed townships
 
-## Official Social Channels
-- Facebook: https://www.facebook.com/bharatproperties570
-- Instagram: https://www.instagram.com/bhaaratproperties
-- LinkedIn: https://www.linkedin.com/company/42752175/
-
-## Primary Service Territories
-1. **Kurukshetra:** Sector 3, Sector 4, Sector 7, Sector 8, Pipli, University Area, NH-44 Corridor.
-2. **Mohali:** Airport Road (PR 7), Sector 82 Industrial Area, IT City, Aerocity, Kharar, New Chandigarh.
-3. **Chandigarh & Panchkula:** Key sectors, HSVP plotted developments, Shivalik foothills luxury properties.
-4. **Zirakpur:** VIP Road, PR 7, high-connectivity residential societies.
-
-## Key Services
-- Verified Property Listings: Residential plots, villas, flats, commercial shops, and office spaces.
-- Guided Site Visits: On-ground accompanied visits with regional property specialists.
-- Documentation & Due Diligence: Verification of title deeds, allotment letters, HSVP/GMADA records, and RERA compliance.
-- Financial Planning: In-house loan assistance and EMI calculation tools.
-
-## Official Canonical URLs
-- Canonical Domain: https://www.bharatproperties.co
-- Sitemaps: https://www.bharatproperties.co/sitemap.xml
-- Robots: https://www.bharatproperties.co/robots.txt
-- About: https://www.bharatproperties.co/about
-- Locations: https://www.bharatproperties.co/locations
-- Blog: https://www.bharatproperties.co/blog
-- EMI Calculator: https://www.bharatproperties.co/calculator
-- Maps: https://www.bharatproperties.co/maps
+## Buyer Due-Diligence Principles
+- Bharat Properties assists with guided site visits and documentation review (allotment/re-allotment letters, Jamabandi/Intkal, conveyance deeds, No Dues Certificates).
+- Buyers should always verify State RERA (HRERA / Punjab RERA) registrations, municipal/authority plan approvals, and title deeds independently prior to closing a transaction.
+- Public contact: info@bharatproperties.co | Sitemap: https://www.bharatproperties.co/sitemap.xml

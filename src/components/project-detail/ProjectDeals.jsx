@@ -1,3 +1,5 @@
+'use client';
+
 import React from 'react';
 import PropertyCard from '../PropertyCard';
 import { useRouter } from 'next/navigation';
@@ -28,9 +30,9 @@ const ProjectDeals = ({ deals, projectName }) => {
                 }}>
                     {deals.map((deal) => (
                         <PropertyCard
-                            key={deal.id}
+                            key={deal.id || deal.slug}
                             property={deal}
-                            onClick={() => router.push(`/property/${deal.slug}`)}
+                            onClick={() => router.push(`/property/${encodeURIComponent(deal.slug || deal.id)}`)}
                         />
                     ))}
                 </div>

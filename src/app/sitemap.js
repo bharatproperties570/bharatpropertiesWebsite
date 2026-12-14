@@ -1,7 +1,7 @@
 import { CITY_DATA } from '../data/cityData';
 import { BLOG_DATA } from '../data/blogData';
 import { fetchProjects, fetchListings } from '../services/crmService';
-import { buildSitemapEntries } from '../lib/sitemapBuilder';
+import { buildSitemapResult, SITEMAP_LISTING_LIMIT } from '../lib/sitemapBuilder';
 
 export const revalidate = 3600;
 
@@ -11,7 +11,7 @@ let lastValidListings = [];
 export default async function sitemap() {
     const [projectsRes, listingsRes] = await Promise.allSettled([
         fetchProjects(),
-        fetchListings({ limit: 500 }),
+        fetchListings({ limit: SITEMAP_LISTING_LIMIT }),
     ]);
 
     let projects = lastValidProjects;
@@ -30,10 +30,20 @@ export default async function sitemap() {
         }
     }
 
-    return buildSitemapEntries({
+    const result = buildSitemapResult({
         projects,
         listings,
         cities: CITY_DATA,
         blogs: BLOG_DATA,
+        listingFetchLimit: SITEMAP_LISTING_LIMIT,
+        rawListingCount: listings.length,
     });
+
+    if (result.isPotentiallyTruncated) {
+        console.warn(
+            `[sitemap] Upstream listing count (${result.rawListingCount}) reached limit (${SITEMAP_LISTING_LIMIT}); CRM /api/public/listings has no pagination cursor, so sitemap listing coverage may be partial.`
+        );
+    }
+
+    return result.entries;
 }

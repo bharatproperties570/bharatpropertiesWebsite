@@ -1,3 +1,6 @@
+export const MAX_PROXY_LIMIT = 500;
+export const MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MiB bound
+
 const ALLOWED_QUERY_KEYS = new Set([
   'type',
   'limit',
@@ -14,8 +17,8 @@ const ALLOWED_QUERY_KEYS = new Set([
 
 /**
  * Sanitizes outgoing query parameters for the public CRM proxy:
- * - Drops unknown keys and `all` export parameters.
- * - Clamps `limit` to [1, 200].
+ * - Drops unknown keys and `all` bulk-export parameters.
+ * - Preserves `limit` up to MAX_PROXY_LIMIT (500, aligned with sitemap retrieval).
  */
 export function sanitizeProxyQuery(urlString) {
   if (!urlString || typeof urlString !== 'string') return '';
@@ -32,7 +35,7 @@ export function sanitizeProxyQuery(urlString) {
     if (key === 'limit') {
       const parsed = parseInt(value, 10);
       if (!Number.isNaN(parsed)) {
-        clean.set('limit', String(Math.max(1, Math.min(parsed, 200))));
+        clean.set('limit', String(Math.max(1, Math.min(parsed, MAX_PROXY_LIMIT))));
       }
       continue;
     }

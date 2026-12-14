@@ -9,6 +9,7 @@ import {
 } from './seo.js';
 
 export const SITEMAP_MAX_URLS = 50000;
+export const SITEMAP_LISTING_LIMIT = 500;
 
 export const STATIC_SITEMAP_ROUTES = [
     { path: '/', priority: 1, changeFrequency: 'daily' },
@@ -31,11 +32,13 @@ function safeLastModified(record) {
     return d;
 }
 
-export function buildSitemapEntries({
+export function buildSitemapResult({
     projects = [],
     listings = [],
     cities = CITY_DATA,
     blogs = BLOG_DATA,
+    listingFetchLimit = SITEMAP_LISTING_LIMIT,
+    rawListingCount = Array.isArray(listings) ? listings.length : 0,
 } = {}) {
     const seen = new Set();
     const entries = [];
@@ -101,5 +104,19 @@ export function buildSitemapEntries({
         });
     }
 
-    return entries;
+    const isPotentiallyTruncated =
+        Number.isFinite(listingFetchLimit) &&
+        listingFetchLimit > 0 &&
+        rawListingCount >= listingFetchLimit;
+
+    return {
+        entries,
+        isPotentiallyTruncated,
+        rawListingCount,
+        listingFetchLimit,
+    };
+}
+
+export function buildSitemapEntries(options = {}) {
+    return buildSitemapResult(options).entries;
 }

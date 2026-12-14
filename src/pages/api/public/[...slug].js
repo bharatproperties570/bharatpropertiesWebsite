@@ -2,7 +2,7 @@
 import { getSiteUrl, IS_PRODUCTION } from '../../../lib/env';
 import { leadSubmissionLimiter, publicApiLimiter } from '../../../lib/rateLimit';
 import { getValidatedClientIp } from '../../../lib/ipUtils';
-import { sanitizeProxyQuery } from '../../../lib/proxyUtils';
+import { MAX_PROXY_RESPONSE_BYTES, sanitizeProxyQuery } from '../../../lib/proxyUtils';
 import { sanitizeProxyResponse } from '../../../lib/crmPublicAllowlist';
 import {
   validateLeadPayload,
@@ -196,7 +196,19 @@ export default async function handler(req, res) {
       return res.status(response.status).json({ error: 'Upstream service error' });
     }
 
-    const rawData = await response.json();
+    const contentLengthHeader = Number(response.headers.get('content-length') || 0);
+    if (contentLengthHeader > MAX_PROXY_RESPONSE_BYTES) {
+      console.error(`[Proxy] [${requestId}] Upstream Content-Length exceeded limit (${contentLengthHeader} bytes) for ${slugPath}`);
+      return res.status(502).json({ error: 'Upstream payload exceeds safe size limit' });
+    }
+
+    const rawText = await response.text();
+    if (Buffer.byteLength(rawText, 'utf8') > MAX_PROXY_RESPONSE_BYTES) {
+      console.error(`[Proxy] [${requestId}] Upstream payload exceeded limit for ${slugPath}`);
+      return res.status(502).json({ error: 'Upstream payload exceeds safe size limit' });
+    }
+
+    const rawData = rawText ? JSON.parse(rawText) : {};
     const safeData = sanitizeProxyResponse(endpoint, rawData);
 
     if (method === 'GET') {

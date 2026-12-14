@@ -450,7 +450,7 @@ export const mapProjectToWebProject = (rawProject) => {
       state: resolveLookupText(project.address?.state),
       country: resolveLookupText(project.address?.country, 'India'),
       street: resolveLookupText(project.address?.street),
-      zip: project.address?.zip || '',
+      zip: project.address?.zip || project.address?.pincode || '',
     },
     seo: {
       title: project.websiteMetadata?.metaTitle,

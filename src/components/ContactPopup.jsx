@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Send, User, Mail, Phone, MessageSquare, CheckCircle, Shield, Loader2, AlertCircle } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
 import { submitLead } from '../services/crmService';
@@ -17,6 +17,7 @@ const ContactPopup = ({ isOpen, onClose }) => {
     const [isVisible, setIsVisible] = useState(false);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
+    const renderedAt = useRef(Date.now());
 
     useEffect(() => {
         let timer;
@@ -37,7 +38,8 @@ const ContactPopup = ({ isOpen, onClose }) => {
                 ...formData,
                 mobile: formData.phone,
                 activityType: 'Note',
-                reason: 'Contact Request'
+                reason: 'Contact Request',
+                _renderedAt: renderedAt.current,
             });
             setIsSubmitted(true);
             setTimeout(() => {
@@ -46,7 +48,8 @@ const ContactPopup = ({ isOpen, onClose }) => {
             }, 3000);
         } catch (err) {
             console.error('Submission failed:', err);
-            setError('Submission failed. Please try again later.');
+            const serverErr = err?.response?.data?.details?.[0] || err?.response?.data?.error;
+            setError(serverErr || 'Submission failed. Please try again later.');
         } finally {
             setLoading(false);
         }

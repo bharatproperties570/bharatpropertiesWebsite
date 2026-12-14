@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Calendar, Clock, CheckCircle, Loader2, MapPin, Building } from 'lucide-react';
 
 export default function WaActionClient({ token }) {
@@ -9,6 +9,7 @@ export default function WaActionClient({ token }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState(null);
+  const renderedAt = useRef(Date.now());
 
   const [formData, setFormData] = useState({
     date: new Date().toISOString().split('T')[0],
@@ -19,7 +20,12 @@ export default function WaActionClient({ token }) {
   useEffect(() => {
     try {
       if (token) {
-        const base64Url = token.split('.')[1];
+        let normalized = String(token).trim();
+        if (!normalized.includes('.')) {
+          if (normalized.includes('~')) normalized = normalized.replace(/~/g, '.');
+          else if (normalized.split('-').length === 3) normalized = normalized.replace(/-/g, '.');
+        }
+        const base64Url = normalized.split('.')[1];
         if (!base64Url) throw new Error('Invalid token');
         const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
         const jsonPayload = decodeURIComponent(
@@ -54,6 +60,7 @@ export default function WaActionClient({ token }) {
           date: formData.date,
           time: formData.time,
           remarks: formData.remarks,
+          _renderedAt: renderedAt.current,
         }),
       });
 
@@ -61,7 +68,7 @@ export default function WaActionClient({ token }) {
       if (response.ok && result.success) {
         setSubmitted(true);
       } else {
-        throw new Error(result.error || result.message || 'Failed to schedule');
+        throw new Error(result.details?.[0] || result.error || result.message || 'Failed to schedule');
       }
     } catch (err) {
       setError(err.message || 'Failed to connect. Please try again.');

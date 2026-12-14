@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, CheckCircle, IndianRupee, MapPin, User, Building2, Tag, Ruler, Loader2, AlertCircle, Briefcase, Users } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
 import { submitListing, fetchProjects, fetchPublicSettings, fetchAvailableUnits } from '../services/crmService';
@@ -32,6 +32,7 @@ const PostPropertyForm = ({ onClose }) => {
     const [relations, setRelations] = useState([]);
     const [submitted, setSubmitted] = useState(false);
     const [loading, setLoading] = useState(false);
+    const renderedAt = useRef(Date.now());
     const [fetchingData, setFetchingData] = useState(true);
     const [fetchingUnits, setFetchingUnits] = useState(false);
     const [error, setError] = useState(null);
@@ -197,14 +198,16 @@ const PostPropertyForm = ({ onClose }) => {
                 email: formData.contact.email,
                 project: formData.projectName,
                 availableFor: formData.intent,
-                associateWith: formData.role
+                associateWith: formData.role,
+                _renderedAt: renderedAt.current,
             };
             await submitListing(payload);
             setSubmitted(true);
             setTimeout(() => onClose(), 3000);
         } catch (err) {
             console.error('Submission failed:', err);
-            setError('Submission failed. Please try again.');
+            const serverErr = err?.response?.data?.details?.[0] || err?.response?.data?.error;
+            setError(serverErr || 'Submission failed. Please check your details and try again.');
         } finally {
             setLoading(false);
         }

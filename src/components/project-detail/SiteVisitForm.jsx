@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Calendar, Clock, User, Phone, Mail, Send, CheckCircle, Loader2 } from 'lucide-react';
 import { countryCodes } from '../../data/countryCodes';
 import { submitLead } from '../../services/crmService';
@@ -18,6 +18,7 @@ const SiteVisitForm = ({ projectName, block, unitNo, propertyTitle }) => {
     const [error, setError] = useState(null);
     const [loading, setLoading] = useState(false);
     const [submitted, setSubmitted] = useState(false);
+    const renderedAt = useRef(Date.now());
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -27,7 +28,8 @@ const SiteVisitForm = ({ projectName, block, unitNo, propertyTitle }) => {
         try {
             await submitLead({
                 name: formData.name,
-                mobile: `${formData.countryCode}${formData.phone}`,
+                countryCode: formData.countryCode,
+                mobile: formData.phone,
                 email: formData.email,
                 activityType: 'Site Visit',
                 reason: `Site Visit for ${propertyTitle || projectName}`,
@@ -36,16 +38,18 @@ const SiteVisitForm = ({ projectName, block, unitNo, propertyTitle }) => {
                 block: block,
                 unitNumber: unitNo,
                 dueDate: formData.date,
-                dueTime: formData.time
+                dueTime: formData.time,
+                _renderedAt: renderedAt.current,
             });
             setSubmitted(true);
             setFormData({ name: '', email: '', countryCode: '+91', phone: '', date: '', time: '', message: '' });
-            
+
             setTimeout(() => {
                 setSubmitted(false);
             }, 5000);
         } catch (err) {
-            setError('Failed to schedule site visit. Please try again later.');
+            const serverErr = err?.response?.data?.details?.[0] || err?.response?.data?.error;
+            setError(serverErr || 'Failed to schedule site visit. Please check your details and try again.');
             console.error('Site visit error:', err);
         } finally {
             setLoading(false);

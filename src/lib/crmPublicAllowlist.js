@@ -3,19 +3,45 @@
  *
  * Security boundary: Never assume data is public merely because the upstream
  * CRM returned it. Every listing, project, unit, review, and settings payload
- * is filtered through an explicit field allowlist before entering API proxy
+ * is filtered through positive field allowlists before entering API proxy
  * responses, RSC props, or client state.
- *
- * Explicitly EXCLUDED at all layers:
- * - Owner PII (owner, ownerName, ownerPhone, owners, associatedContact, partyStructure)
- * - Internal broker/staff data (assignedTo, createdBy, updatedBy, internalRM, commission)
- * - Internal notes & negotiation details (remarks, internalNotes, negotiationNotes, flexiblePercentage)
- * - Private/KYC documents (documents, kyc)
- * - Lead & activity pipeline data (leadId, dealScore, siteVisitCount, visits, stageHistory, auditLog)
  */
 
 const OBJECT_ID_RE = /^[0-9a-fA-F]{24}$/;
 const CONFIDENTIAL_RE = /^confidential$/i;
+
+export function isRawObjectId(value) {
+  return typeof value === 'string' && OBJECT_ID_RE.test(value.trim());
+}
+
+export function sanitizeSafeUrl(url) {
+  if (typeof url !== 'string') return undefined;
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return trimmed;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
+export function sanitizeScalar(val) {
+  if (val === null || val === undefined) return undefined;
+  if (typeof val === 'number') {
+    return Number.isFinite(val) ? val : undefined;
+  }
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed || OBJECT_ID_RE.test(trimmed) || CONFIDENTIAL_RE.test(trimmed)) return undefined;
+    return trimmed;
+  }
+  return undefined;
+}
 
 export function resolveLookupText(val, fallback = '') {
   if (val === null || val === undefined) return fallback;
@@ -32,31 +58,59 @@ export function resolveLookupText(val, fallback = '') {
 
 const pickLookupValue = (val) => {
   if (val === null || val === undefined) return undefined;
-  if (typeof val === 'string' || typeof val === 'number') {
-    const trimmed = String(val).trim();
-    if (!trimmed || CONFIDENTIAL_RE.test(trimmed)) return undefined;
-    return typeof val === 'number' ? val : trimmed;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
+  if (typeof val === 'string') {
+    const trimmed = val.trim();
+    if (!trimmed || OBJECT_ID_RE.test(trimmed) || CONFIDENTIAL_RE.test(trimmed)) return undefined;
+    return trimmed;
   }
   if (typeof val === 'object') {
     const text = val.lookup_value || val.name || val.label || val.title;
-    const trimmed = text ? String(text).trim() : '';
-    return trimmed && !CONFIDENTIAL_RE.test(trimmed) ? trimmed : undefined;
+    if (text === null || text === undefined) return undefined;
+    const trimmed = String(text).trim();
+    if (!trimmed || OBJECT_ID_RE.test(trimmed) || CONFIDENTIAL_RE.test(trimmed)) return undefined;
+    return trimmed;
   }
   return undefined;
+};
+
+const sanitizeMeasurement = (val) => {
+  if (val === null || val === undefined) return undefined;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
+  if (typeof val === 'string') return sanitizeScalar(val);
+  if (typeof val === 'object' && !Array.isArray(val)) {
+    const value = sanitizeScalar(val.value);
+    const unit = sanitizeScalar(val.unit);
+    if (value === undefined && unit === undefined) return undefined;
+    return {
+      ...(value !== undefined ? { value } : {}),
+      ...(unit !== undefined ? { unit } : {}),
+    };
+  }
+  return undefined;
+};
+
+const sanitizeStringList = (list, maxItems = 50) => {
+  if (!Array.isArray(list)) return undefined;
+  return list
+    .map((item) => sanitizeScalar(item))
+    .filter((item) => typeof item === 'string')
+    .slice(0, maxItems);
 };
 
 const sanitizeMediaEntry = (entry) => {
   if (!entry) return null;
   if (typeof entry === 'string') {
-    const trimmed = entry.trim();
-    return trimmed ? trimmed : null;
+    return sanitizeSafeUrl(entry) || null;
   }
-  if (typeof entry === 'object') {
-    const url = typeof entry.url === 'string' ? entry.url.trim() : (typeof entry.path === 'string' ? entry.path.trim() : '');
+  if (typeof entry === 'object' && !Array.isArray(entry)) {
+    const url = sanitizeSafeUrl(entry.url) || sanitizeSafeUrl(entry.path);
     if (!url) return null;
     const result = { url };
-    if (typeof entry.category === 'string') result.category = entry.category;
-    if (typeof entry.title === 'string') result.title = entry.title;
+    const category = sanitizeScalar(entry.category);
+    const title = sanitizeScalar(entry.title);
+    if (category) result.category = String(category);
+    if (title) result.title = String(title);
     return result;
   }
   return null;
@@ -70,55 +124,89 @@ const sanitizeMediaList = (list) => {
 const sanitizeBuiltupRows = (rows) => {
   if (!Array.isArray(rows)) return undefined;
   return rows
-    .filter((row) => row && typeof row === 'object')
-    .map((row) => ({
-      floor: typeof row.floor === 'string' ? row.floor : undefined,
-      cluster: typeof row.cluster === 'string' ? row.cluster : undefined,
-      length: row.length !== undefined ? String(row.length) : undefined,
-      width: row.width !== undefined ? String(row.width) : undefined,
-      totalArea: row.totalArea !== undefined ? String(row.totalArea) : undefined,
-      imageUrl: typeof row.imageUrl === 'string' ? row.imageUrl : undefined,
-      videoUrl: typeof row.videoUrl === 'string' ? row.videoUrl : undefined,
-    }));
+    .filter((row) => row && typeof row === 'object' && !Array.isArray(row))
+    .map((row) => {
+      const lengthVal = sanitizeScalar(row.length);
+      const widthVal = sanitizeScalar(row.width);
+      const areaVal = sanitizeScalar(row.totalArea);
+      const imageUrl = sanitizeSafeUrl(row.imageUrl);
+      const videoUrl = sanitizeSafeUrl(row.videoUrl);
+      return {
+        floor: sanitizeScalar(row.floor) !== undefined ? String(sanitizeScalar(row.floor)) : undefined,
+        cluster: sanitizeScalar(row.cluster) !== undefined ? String(sanitizeScalar(row.cluster)) : undefined,
+        length: lengthVal !== undefined ? String(lengthVal) : undefined,
+        width: widthVal !== undefined ? String(widthVal) : undefined,
+        totalArea: areaVal !== undefined ? String(areaVal) : undefined,
+        imageUrl,
+        videoUrl,
+      };
+    });
 };
 
-const sanitizeAddress = (addr, shareLocation = true) => {
-  if (!addr || typeof addr !== 'object') return undefined;
-  const hidden = shareLocation === false;
+const sanitizeAddress = (addr, { shareLocation = true, isProject = false } = {}) => {
+  if (!addr || typeof addr !== 'object' || Array.isArray(addr)) return undefined;
+  const hidden = !isProject && shareLocation === false;
+  const pincode = sanitizeScalar(addr.pincode);
+  const zip = sanitizeScalar(addr.zip);
+
   return {
+    hNo: hidden ? undefined : pickLookupValue(addr.hNo),
     address: hidden ? undefined : pickLookupValue(addr.address),
     street: hidden ? undefined : pickLookupValue(addr.street),
     landmark: hidden ? undefined : pickLookupValue(addr.landmark),
     area: hidden ? undefined : pickLookupValue(addr.area),
+    location: hidden ? undefined : pickLookupValue(addr.location),
+    tehsil: hidden ? undefined : pickLookupValue(addr.tehsil),
+    postOffice: hidden ? undefined : pickLookupValue(addr.postOffice),
     locality: pickLookupValue(addr.locality),
     city: pickLookupValue(addr.city),
     state: pickLookupValue(addr.state),
     country: pickLookupValue(addr.country),
-    zip: typeof addr.zip === 'string' ? addr.zip : undefined,
+    pincode: hidden ? undefined : (pincode !== undefined ? String(pincode) : undefined),
+    zip: hidden ? undefined : (zip !== undefined ? String(zip) : (pincode !== undefined ? String(pincode) : undefined)),
   };
 };
 
-export function sanitizePublicListing(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  if (raw.isPublished === false) return null;
+const sanitizeLocationDetails = (locDetails) => {
+  if (!locDetails || typeof locDetails !== 'object' || Array.isArray(locDetails)) return undefined;
+  return {
+    city: pickLookupValue(locDetails.city),
+    locality: pickLookupValue(locDetails.locality),
+    state: pickLookupValue(locDetails.state),
+    country: pickLookupValue(locDetails.country),
+  };
+};
 
-  const meta = raw.websiteMetadata && typeof raw.websiteMetadata === 'object' ? raw.websiteMetadata : null;
+const sanitizeUnitNumber = (val, shareUnitNumber) => {
+  if (shareUnitNumber === false) return undefined;
+  const scalar = sanitizeScalar(val);
+  return scalar !== undefined ? String(scalar) : undefined;
+};
+
+export function sanitizePublicListing(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (raw.isPublished === false || raw.isPrivate === true || raw.isArchived === true) return null;
+
+  const meta =
+    raw.websiteMetadata && typeof raw.websiteMetadata === 'object' && !Array.isArray(raw.websiteMetadata)
+      ? raw.websiteMetadata
+      : null;
   const shareLocation = meta?.shareLocation !== false;
   const shareUnitNumber = meta?.shareUnitNumber !== false;
 
   const invSource =
-    (raw.inventoryId && typeof raw.inventoryId === 'object' ? raw.inventoryId : null) ||
-    (raw.inventoryInfo && typeof raw.inventoryInfo === 'object' ? raw.inventoryInfo : null);
+    (raw.inventoryId && typeof raw.inventoryId === 'object' && !Array.isArray(raw.inventoryId) ? raw.inventoryId : null) ||
+    (raw.inventoryInfo && typeof raw.inventoryInfo === 'object' && !Array.isArray(raw.inventoryInfo) ? raw.inventoryInfo : null);
 
   const sanitizedWebsiteMetadata = meta
     ? {
-        slug: typeof meta.slug === 'string' ? meta.slug.trim() : undefined,
-        title: typeof meta.title === 'string' ? meta.title.trim() : undefined,
-        description: typeof meta.description === 'string' ? meta.description.trim() : undefined,
-        featuredImage: typeof meta.featuredImage === 'string' ? meta.featuredImage.trim() : undefined,
-        metaTitle: typeof meta.metaTitle === 'string' ? meta.metaTitle.trim() : undefined,
-        metaDescription: typeof meta.metaDescription === 'string' ? meta.metaDescription.trim() : undefined,
-        tags: Array.isArray(meta.tags) ? meta.tags.filter((t) => typeof t === 'string').slice(0, 20) : undefined,
+        slug: sanitizeScalar(meta.slug) !== undefined ? String(sanitizeScalar(meta.slug)) : undefined,
+        title: sanitizeScalar(meta.title) !== undefined ? String(sanitizeScalar(meta.title)) : undefined,
+        description: sanitizeScalar(meta.description) !== undefined ? String(sanitizeScalar(meta.description)) : undefined,
+        featuredImage: sanitizeSafeUrl(meta.featuredImage),
+        metaTitle: sanitizeScalar(meta.metaTitle) !== undefined ? String(sanitizeScalar(meta.metaTitle)) : undefined,
+        metaDescription: sanitizeScalar(meta.metaDescription) !== undefined ? String(sanitizeScalar(meta.metaDescription)) : undefined,
+        tags: sanitizeStringList(meta.tags, 20),
         images: sanitizeMediaList(meta.images),
         videos: sanitizeMediaList(meta.videos),
         shareLocation,
@@ -133,64 +221,57 @@ export function sanitizePublicListing(raw) {
         builtupDetails: sanitizeBuiltupRows(invSource.builtupDetails),
         builtupType: pickLookupValue(invSource.builtupType),
         furnishType: pickLookupValue(invSource.furnishType),
-        furnishedItems: invSource.furnishedItems,
-        occupationDate: invSource.occupationDate,
-        ageOfConstruction: invSource.ageOfConstruction,
+        furnishedItems: Array.isArray(invSource.furnishedItems)
+          ? sanitizeStringList(invSource.furnishedItems, 50)
+          : sanitizeScalar(invSource.furnishedItems),
+        occupationDate: sanitizeScalar(invSource.occupationDate),
+        ageOfConstruction: sanitizeScalar(invSource.ageOfConstruction),
         unitType: pickLookupValue(invSource.unitType),
-        width: invSource.width,
-        length: invSource.length,
-        frontage: invSource.frontage,
-        depth: invSource.depth,
-        unitNo: shareUnitNumber ? invSource.unitNo || invSource.unitNumber : undefined,
+        width: sanitizeScalar(invSource.width),
+        length: sanitizeScalar(invSource.length),
+        frontage: sanitizeScalar(invSource.frontage),
+        depth: sanitizeScalar(invSource.depth),
+        unitNo: sanitizeUnitNumber(invSource.unitNo || invSource.unitNumber, shareUnitNumber),
       }
     : undefined;
 
   const unitSpec =
-    raw.unitSpecification && typeof raw.unitSpecification === 'object'
+    raw.unitSpecification && typeof raw.unitSpecification === 'object' && !Array.isArray(raw.unitSpecification)
       ? {
           sizeLabel: pickLookupValue(raw.unitSpecification.sizeLabel),
           facing: pickLookupValue(raw.unitSpecification.facing),
           direction: pickLookupValue(raw.unitSpecification.direction),
           roadWidth: pickLookupValue(raw.unitSpecification.roadWidth),
           ownership: pickLookupValue(raw.unitSpecification.ownership),
-          length: raw.unitSpecification.length,
-          width: raw.unitSpecification.width,
-          totalSaleableArea: raw.unitSpecification.totalSaleableArea,
-          builtUpArea: raw.unitSpecification.builtUpArea,
-          carpetArea: raw.unitSpecification.carpetArea,
+          length: sanitizeScalar(raw.unitSpecification.length),
+          width: sanitizeScalar(raw.unitSpecification.width),
+          totalSaleableArea: sanitizeMeasurement(raw.unitSpecification.totalSaleableArea),
+          builtUpArea: sanitizeMeasurement(raw.unitSpecification.builtUpArea),
+          carpetArea: sanitizeMeasurement(raw.unitSpecification.carpetArea),
         }
       : undefined;
 
   const propDetails =
-    raw.propertyDetails && typeof raw.propertyDetails === 'object'
+    raw.propertyDetails && typeof raw.propertyDetails === 'object' && !Array.isArray(raw.propertyDetails)
       ? {
-          bhk: raw.propertyDetails.bhk,
-          bathrooms: raw.propertyDetails.bathrooms,
-          floorNumber: raw.propertyDetails.floorNumber,
-          totalFloors: raw.propertyDetails.totalFloors,
+          bhk: sanitizeScalar(raw.propertyDetails.bhk),
+          bathrooms: sanitizeScalar(raw.propertyDetails.bathrooms),
+          floorNumber: sanitizeScalar(raw.propertyDetails.floorNumber),
+          totalFloors: sanitizeScalar(raw.propertyDetails.totalFloors),
           facing: pickLookupValue(raw.propertyDetails.facing),
           direction: pickLookupValue(raw.propertyDetails.direction),
           roadWidth: pickLookupValue(raw.propertyDetails.roadWidth),
-          ageOfProperty: raw.propertyDetails.ageOfProperty,
+          ageOfProperty: sanitizeScalar(raw.propertyDetails.ageOfProperty),
           ownership: pickLookupValue(raw.propertyDetails.ownership),
           furnishing: pickLookupValue(raw.propertyDetails.furnishing),
         }
       : undefined;
 
-  const locDetails =
-    raw.locationDetails && typeof raw.locationDetails === 'object'
-      ? {
-          city: pickLookupValue(raw.locationDetails.city),
-          locality: pickLookupValue(raw.locationDetails.locality),
-          state: pickLookupValue(raw.locationDetails.state),
-        }
-      : undefined;
-
   const priceDetails =
-    raw.priceDetails && typeof raw.priceDetails === 'object'
+    raw.priceDetails && typeof raw.priceDetails === 'object' && !Array.isArray(raw.priceDetails)
       ? {
-          registrationCharges: raw.priceDetails.registrationCharges,
-          maintenanceCharges: raw.priceDetails.maintenanceCharges,
+          registrationCharges: sanitizeScalar(raw.priceDetails.registrationCharges),
+          maintenanceCharges: sanitizeScalar(raw.priceDetails.maintenanceCharges),
         }
       : undefined;
 
@@ -201,40 +282,48 @@ export function sanitizePublicListing(raw) {
     websiteMetadata: sanitizedWebsiteMetadata,
     projectName: pickLookupValue(raw.projectName),
     block: shareLocation ? pickLookupValue(raw.block) : undefined,
-    unitNo: shareUnitNumber ? (raw.unitNo || raw.unitNumber) : undefined,
+    unitNo: sanitizeUnitNumber(raw.unitNo || raw.unitNumber, shareUnitNumber),
     unitType: pickLookupValue(raw.unitType),
     propertyType: pickLookupValue(raw.propertyType),
     category: pickLookupValue(raw.category),
     subCategory: pickLookupValue(raw.subCategory || raw.subCategoryName),
-    intent: pickLookupValue(raw.intent),
-    size: raw.size,
-    sizeUnit: raw.sizeUnit,
+    intent: Array.isArray(raw.intent)
+      ? raw.intent.map(pickLookupValue).filter(Boolean).join(', ') || undefined
+      : pickLookupValue(raw.intent),
+    size: sanitizeMeasurement(raw.size),
+    sizeUnit: sanitizeScalar(raw.sizeUnit),
     sizeLabel: pickLookupValue(raw.sizeLabel),
-    width: raw.width,
-    length: raw.length,
+    width: sanitizeScalar(raw.width),
+    length: sanitizeScalar(raw.length),
     builtupType: pickLookupValue(raw.builtupType),
-    price: raw.price,
-    quotePrice: raw.quotePrice,
+    price: sanitizeMeasurement(raw.price),
+    quotePrice: sanitizeMeasurement(raw.quotePrice),
     priceDetails,
-    pricingNature: raw.pricingNature && typeof raw.pricingNature === 'object'
-      ? { negotiable: Boolean(raw.pricingNature.negotiable), fixed: Boolean(raw.pricingNature.fixed) }
-      : undefined,
+    pricingNature:
+      raw.pricingNature && typeof raw.pricingNature === 'object' && !Array.isArray(raw.pricingNature)
+        ? {
+            negotiable: raw.pricingNature.negotiable === true,
+            fixed: raw.pricingNature.fixed === true,
+          }
+        : undefined,
     collectorRate: typeof raw.collectorRate === 'number' && raw.collectorRate > 0 ? raw.collectorRate : undefined,
-    collectorRateUnit: typeof raw.collectorRateUnit === 'string' ? raw.collectorRateUnit : undefined,
+    collectorRateUnit: sanitizeScalar(raw.collectorRateUnit),
     collectorValue: typeof raw.collectorValue === 'number' && raw.collectorValue > 0 ? raw.collectorValue : undefined,
     status: pickLookupValue(raw.status),
     location: pickLookupValue(raw.location),
-    locationDetails: locDetails,
-    address: sanitizeAddress(raw.address, shareLocation),
-    latitude: shareLocation ? raw.latitude : null,
-    longitude: shareLocation ? raw.longitude : null,
+    locationDetails: sanitizeLocationDetails(raw.locationDetails),
+    address: sanitizeAddress(raw.address, { shareLocation, isProject: false }),
+    latitude: shareLocation ? sanitizeScalar(raw.latitude) ?? null : null,
+    longitude: shareLocation ? sanitizeScalar(raw.longitude) ?? null : null,
     propertyDetails: propDetails,
     unitSpecification: unitSpec,
     builtupDetails: sanitizeBuiltupRows(raw.builtupDetails),
     furnishType: pickLookupValue(raw.furnishType),
-    furnishedItems: raw.furnishedItems,
-    occupationDate: raw.occupationDate,
-    ageOfConstruction: raw.ageOfConstruction,
+    furnishedItems: Array.isArray(raw.furnishedItems)
+      ? sanitizeStringList(raw.furnishedItems, 50)
+      : sanitizeScalar(raw.furnishedItems),
+    occupationDate: sanitizeScalar(raw.occupationDate),
+    ageOfConstruction: sanitizeScalar(raw.ageOfConstruction),
     description: typeof raw.description === 'string' ? raw.description : undefined,
     propertyImages: sanitizeMediaList(raw.propertyImages),
     imagesDetail: sanitizeMediaList(raw.imagesDetail),
@@ -246,18 +335,18 @@ export function sanitizePublicListing(raw) {
     inventoryVideos: sanitizeMediaList(raw.inventoryVideos),
     inventoryId: sanitizedInventory,
     rentalTrust:
-      raw.rentalTrust && typeof raw.rentalTrust === 'object'
+      raw.rentalTrust && typeof raw.rentalTrust === 'object' && !Array.isArray(raw.rentalTrust)
         ? {
-            hasActiveMandate: Boolean(raw.rentalTrust.hasActiveMandate),
-            mandateStatus: typeof raw.rentalTrust.mandateStatus === 'string' ? raw.rentalTrust.mandateStatus : null,
-            physicalInspectionPassed: Boolean(raw.rentalTrust.physicalInspectionPassed),
-            legalOwnershipVerified: Boolean(raw.rentalTrust.legalOwnershipVerified),
-            liveHeartbeatHealthy: Boolean(raw.rentalTrust.liveHeartbeatHealthy),
-            monthlyRent: raw.rentalTrust.monthlyRent ?? null,
-            securityDeposit: raw.rentalTrust.securityDeposit ?? null,
-            maintenanceCharges: raw.rentalTrust.maintenanceCharges ?? 0,
-            preferredTenantType: typeof raw.rentalTrust.preferredTenantType === 'string' ? raw.rentalTrust.preferredTenantType : 'Any',
-            availableFrom: raw.rentalTrust.availableFrom ?? null,
+            hasActiveMandate: raw.rentalTrust.hasActiveMandate === true,
+            mandateStatus: pickLookupValue(raw.rentalTrust.mandateStatus) || null,
+            physicalInspectionPassed: raw.rentalTrust.physicalInspectionPassed === true,
+            legalOwnershipVerified: raw.rentalTrust.legalOwnershipVerified === true,
+            liveHeartbeatHealthy: raw.rentalTrust.liveHeartbeatHealthy === true,
+            monthlyRent: sanitizeScalar(raw.rentalTrust.monthlyRent) ?? null,
+            securityDeposit: sanitizeScalar(raw.rentalTrust.securityDeposit) ?? null,
+            maintenanceCharges: sanitizeScalar(raw.rentalTrust.maintenanceCharges) ?? 0,
+            preferredTenantType: pickLookupValue(raw.rentalTrust.preferredTenantType) || 'Any',
+            availableFrom: sanitizeScalar(raw.rentalTrust.availableFrom) ?? null,
             furnishingStatus: pickLookupValue(raw.rentalTrust.furnishingStatus) || null,
           }
         : undefined,
@@ -267,87 +356,127 @@ export function sanitizePublicListing(raw) {
   };
 }
 
-export function sanitizePublicProject(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  if (raw.isPublished === false) return null;
+function sanitizeAmenities(rawAmenities) {
+  if (!rawAmenities || typeof rawAmenities !== 'object' || Array.isArray(rawAmenities)) return undefined;
+  const clean = {};
+  for (const [key, value] of Object.entries(rawAmenities)) {
+    if (typeof key !== 'string' || !key.trim()) continue;
+    if (value === true || value === 'true') clean[key] = true;
+    else if (value === false || value === 'false') clean[key] = false;
+  }
+  return Object.keys(clean).length > 0 ? clean : undefined;
+}
 
-  const meta = raw.websiteMetadata && typeof raw.websiteMetadata === 'object' ? raw.websiteMetadata : null;
+export function sanitizePublicProject(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  if (raw.isPublished === false || raw.isPrivate === true || raw.isArchived === true) return null;
+
+  const meta =
+    raw.websiteMetadata && typeof raw.websiteMetadata === 'object' && !Array.isArray(raw.websiteMetadata)
+      ? raw.websiteMetadata
+      : null;
 
   const sanitizedBlocks = Array.isArray(raw.blocks)
     ? raw.blocks
-        .filter((b) => b && typeof b === 'object')
+        .filter((b) => b && typeof b === 'object' && !Array.isArray(b))
         .map((b) => ({
-          name: b.name,
+          name: sanitizeScalar(b.name) !== undefined ? String(sanitizeScalar(b.name)) : undefined,
           category: pickLookupValue(b.category),
           subCategory: pickLookupValue(b.subCategory),
-          landArea: b.landArea,
-          totalBlocks: b.totalBlocks,
-          totalFloors: b.totalFloors,
-          totalUnits: b.totalUnits,
+          landArea: sanitizeScalar(b.landArea),
+          landAreaUnit: sanitizeScalar(b.landAreaUnit),
+          floors: sanitizeScalar(b.floors),
+          units: sanitizeScalar(b.units),
+          totalBlocks: sanitizeScalar(b.totalBlocks),
+          totalFloors: sanitizeScalar(b.totalFloors ?? b.floors),
+          totalUnits: sanitizeScalar(b.totalUnits ?? b.units),
           status: pickLookupValue(b.status),
-          launchedOn: b.launchedOn,
-          expectedCompletion: b.expectedCompletion,
-          possession: b.possession,
+          launchedOn: sanitizeScalar(b.launchedOn ?? b.launchDate),
+          expectedCompletion: sanitizeScalar(b.expectedCompletion ?? b.expectedCompletionDate),
+          possession: sanitizeScalar(b.possession ?? b.possessionDate),
           parkingType: pickLookupValue(b.parkingType),
-          reraNumber: b.reraNumber,
+          reraNumber: sanitizeScalar(b.reraNumber),
         }))
     : undefined;
 
   const sanitizedPricing =
-    raw.pricing && typeof raw.pricing === 'object'
+    raw.pricing && typeof raw.pricing === 'object' && !Array.isArray(raw.pricing)
       ? {
-          basePrice: raw.pricing.basePrice,
+          pricingType: sanitizeScalar(raw.pricing.pricingType),
+          basePrice:
+            raw.pricing.basePrice && typeof raw.pricing.basePrice === 'object' && !Array.isArray(raw.pricing.basePrice)
+              ? {
+                  amount: sanitizeScalar(raw.pricing.basePrice.amount),
+                  unit: sanitizeScalar(raw.pricing.basePrice.unit),
+                }
+              : undefined,
           unitPrices: Array.isArray(raw.pricing.unitPrices)
-            ? raw.pricing.unitPrices.map((u) => ({
-                subCategory: pickLookupValue(u?.subCategory),
-                size: u?.size,
-                price: u?.price,
-              }))
+            ? raw.pricing.unitPrices
+                .filter((u) => u && typeof u === 'object' && !Array.isArray(u))
+                .map((u) => ({
+                  block: sanitizeScalar(u.block),
+                  subCategory: pickLookupValue(u.subCategory),
+                  areaType: sanitizeScalar(u.areaType),
+                  size: sanitizeScalar(u.size),
+                  price: sanitizeScalar(u.price),
+                }))
             : undefined,
         }
+      : undefined;
+
+  const approvedBanks = Array.isArray(raw.approvedBanks)
+    ? sanitizeStringList(raw.approvedBanks, 30)
+    : sanitizeScalar(raw.approvedBank)
+      ? String(sanitizeScalar(raw.approvedBank))
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
       : undefined;
 
   return {
     _id: raw._id ? String(raw._id) : undefined,
     id: raw.id ? String(raw.id) : (raw._id ? String(raw._id) : undefined),
     isPublished: raw.isPublished !== false,
-    name: typeof raw.name === 'string' ? raw.name.trim() : undefined,
-    developerName: typeof raw.developerName === 'string' ? raw.developerName.trim() : undefined,
+    name: sanitizeScalar(raw.name) !== undefined ? String(sanitizeScalar(raw.name)) : undefined,
+    developerName: sanitizeScalar(raw.developerName) !== undefined ? String(sanitizeScalar(raw.developerName)) : undefined,
+    isJointVenture: raw.isJointVenture === true ? true : undefined,
+    secondaryDeveloper: sanitizeScalar(raw.secondaryDeveloper),
     description: typeof raw.description === 'string' ? raw.description : undefined,
     category: Array.isArray(raw.category) ? raw.category.map(pickLookupValue).filter(Boolean) : pickLookupValue(raw.category),
     subCategory: Array.isArray(raw.subCategory) ? raw.subCategory.map(pickLookupValue).filter(Boolean) : pickLookupValue(raw.subCategory),
     parkingType: Array.isArray(raw.parkingType) ? raw.parkingType.map(pickLookupValue).filter(Boolean) : pickLookupValue(raw.parkingType),
-    reraNumber: raw.reraNumber ? String(raw.reraNumber) : undefined,
-    landArea: raw.landArea,
-    landAreaUnit: raw.landAreaUnit,
-    totalBlocks: raw.totalBlocks,
-    totalFloors: raw.totalFloors,
-    totalUnits: raw.totalUnits,
+    unitType: Array.isArray(raw.unitType) ? raw.unitType.map(pickLookupValue).filter(Boolean) : pickLookupValue(raw.unitType),
+    reraNumber: sanitizeScalar(raw.reraNumber) !== undefined ? String(sanitizeScalar(raw.reraNumber)) : undefined,
+    landArea: sanitizeScalar(raw.landArea),
+    landAreaUnit: sanitizeScalar(raw.landAreaUnit),
+    totalBlocks: sanitizeScalar(raw.totalBlocks),
+    totalFloors: sanitizeScalar(raw.totalFloors),
+    totalUnits: sanitizeScalar(raw.totalUnits),
     status: pickLookupValue(raw.status),
     launchDate: raw.launchDate,
     expectedCompletionDate: raw.expectedCompletionDate,
     possessionDate: raw.possessionDate,
-    locationSearch: typeof raw.locationSearch === 'string' ? raw.locationSearch : undefined,
-    address: sanitizeAddress(raw.address, true),
+    locationSearch: sanitizeScalar(raw.locationSearch),
+    address: sanitizeAddress(raw.address, { shareLocation: true, isProject: true }),
     websiteMetadata: meta
       ? {
-          slug: typeof meta.slug === 'string' ? meta.slug.trim() : undefined,
-          title: typeof meta.title === 'string' ? meta.title.trim() : undefined,
-          description: typeof meta.description === 'string' ? meta.description.trim() : undefined,
-          featuredImage: typeof meta.featuredImage === 'string' ? meta.featuredImage.trim() : undefined,
-          metaTitle: typeof meta.metaTitle === 'string' ? meta.metaTitle.trim() : undefined,
-          metaDescription: typeof meta.metaDescription === 'string' ? meta.metaDescription.trim() : undefined,
-          tags: Array.isArray(meta.tags) ? meta.tags.filter((t) => typeof t === 'string').slice(0, 20) : undefined,
+          slug: sanitizeScalar(meta.slug) !== undefined ? String(sanitizeScalar(meta.slug)) : undefined,
+          title: sanitizeScalar(meta.title) !== undefined ? String(sanitizeScalar(meta.title)) : undefined,
+          description: sanitizeScalar(meta.description) !== undefined ? String(sanitizeScalar(meta.description)) : undefined,
+          featuredImage: sanitizeSafeUrl(meta.featuredImage),
+          metaTitle: sanitizeScalar(meta.metaTitle) !== undefined ? String(sanitizeScalar(meta.metaTitle)) : undefined,
+          metaDescription: sanitizeScalar(meta.metaDescription) !== undefined ? String(sanitizeScalar(meta.metaDescription)) : undefined,
+          tags: sanitizeStringList(meta.tags, 20),
         }
       : undefined,
     projectImages: sanitizeMediaList(raw.projectImages),
     projectVideos: sanitizeMediaList(raw.projectVideos),
-    amenities: raw.amenities && typeof raw.amenities === 'object' ? raw.amenities : undefined,
+    amenities: sanitizeAmenities(raw.amenities),
     blocks: sanitizedBlocks,
     pricing: sanitizedPricing,
-    brochure: typeof raw.brochure === 'string' ? raw.brochure : undefined,
+    brochure: sanitizeSafeUrl(raw.brochure),
     floorPlans: sanitizeMediaList(raw.floorPlans),
-    approvedBanks: Array.isArray(raw.approvedBanks) ? raw.approvedBanks.filter((b) => typeof b === 'string') : undefined,
+    approvedBanks,
     associatedDeals: Array.isArray(raw.associatedDeals)
       ? raw.associatedDeals.map(sanitizePublicListing).filter(Boolean)
       : undefined,
@@ -358,57 +487,68 @@ export function sanitizePublicProject(raw) {
 }
 
 export function sanitizePublicAvailableUnit(raw) {
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   return {
     id: raw.id ? String(raw.id) : (raw._id ? String(raw._id) : undefined),
-    unitNo: raw.unitNo || raw.unitNumber || undefined,
-    size: raw.size,
-    price: raw.price,
+    unitNo: sanitizeScalar(raw.unitNo || raw.unitNumber),
+    size: sanitizeMeasurement(raw.size),
+    price: sanitizeMeasurement(raw.price),
     status: pickLookupValue(raw.status),
   };
 }
 
 export function sanitizePublicReviewsPayload(data) {
-  if (!data || typeof data !== 'object') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { rating: 0, totalReviews: 0, reviews: [] };
   }
   const reviews = Array.isArray(data.reviews)
     ? data.reviews
-        .filter((r) => r && typeof r === 'object' && r.review)
+        .filter((r) => r && typeof r === 'object' && !Array.isArray(r) && typeof r.review === 'string' && r.review.trim())
         .map((r) => ({
           id: r.id ? String(r.id) : undefined,
-          name: typeof r.name === 'string' ? r.name : 'Verified Client',
-          photo: typeof r.photo === 'string' ? r.photo : undefined,
-          rating: typeof r.rating === 'number' ? r.rating : 5,
+          name: sanitizeScalar(r.name) !== undefined ? String(sanitizeScalar(r.name)) : 'Verified Client',
+          photo: sanitizeSafeUrl(r.photo),
+          rating: typeof r.rating === 'number' && Number.isFinite(r.rating) && r.rating >= 1 && r.rating <= 5 ? r.rating : 0,
           review: String(r.review),
-          platform: typeof r.platform === 'string' ? r.platform : 'google',
+          platform: sanitizeScalar(r.platform) !== undefined ? String(sanitizeScalar(r.platform)) : 'google',
           date: r.date,
-          verified: Boolean(r.verified),
-          relativeTime: typeof r.relativeTime === 'string' ? r.relativeTime : undefined,
+          verified: r.verified === true,
+          relativeTime: sanitizeScalar(r.relativeTime),
         }))
     : [];
 
   return {
-    rating: typeof data.rating === 'number' && reviews.length > 0 ? data.rating : 0,
-    totalReviews: typeof data.totalReviews === 'number' && reviews.length > 0 ? data.totalReviews : reviews.length,
+    rating: typeof data.rating === 'number' && Number.isFinite(data.rating) && reviews.length > 0 ? data.rating : 0,
+    totalReviews:
+      typeof data.totalReviews === 'number' && Number.isFinite(data.totalReviews) && reviews.length > 0
+        ? data.totalReviews
+        : reviews.length,
     reviews,
   };
 }
 
 export function sanitizePublicSettingsPayload(data) {
-  if (!data || typeof data !== 'object') {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
     return { relations: [], activityMasterFields: { callPurposes: [], meetingPurposes: [], siteVisitTypes: [] } };
   }
   const relations = Array.isArray(data.relations)
-    ? data.relations.map((r) => ({ id: r?.id || r?._id || r?.name, name: r?.name || r?.label || String(r || '') })).filter((r) => r.name)
+    ? data.relations
+        .map((r) => ({
+          id: r?.id || r?._id || sanitizeScalar(r?.name),
+          name: sanitizeScalar(r?.name || r?.label || (typeof r === 'string' ? r : '')),
+        }))
+        .filter((r) => typeof r.name === 'string' && r.name.length > 0)
     : [];
-  const amf = data.activityMasterFields && typeof data.activityMasterFields === 'object' ? data.activityMasterFields : {};
+  const amf =
+    data.activityMasterFields && typeof data.activityMasterFields === 'object' && !Array.isArray(data.activityMasterFields)
+      ? data.activityMasterFields
+      : {};
   return {
     relations,
     activityMasterFields: {
-      callPurposes: Array.isArray(amf.callPurposes) ? amf.callPurposes.filter((x) => typeof x === 'string') : [],
-      meetingPurposes: Array.isArray(amf.meetingPurposes) ? amf.meetingPurposes.filter((x) => typeof x === 'string') : [],
-      siteVisitTypes: Array.isArray(amf.siteVisitTypes) ? amf.siteVisitTypes.filter((x) => typeof x === 'string') : [],
+      callPurposes: sanitizeStringList(amf.callPurposes, 50) || [],
+      meetingPurposes: sanitizeStringList(amf.meetingPurposes, 50) || [],
+      siteVisitTypes: sanitizeStringList(amf.siteVisitTypes, 50) || [],
     },
   };
 }

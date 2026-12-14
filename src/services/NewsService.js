@@ -1,6 +1,6 @@
 /**
  * NewsService.js
- * Fetches real estate news with strict timeouts and verified official authority links.
+ * Separates live RSS article ingestion from static official authority portal links.
  */
 
 const RSS_FEEDS = [
@@ -12,56 +12,163 @@ const RSS_FEEDS = [
 const PROXY_URL = 'https://api.rss2json.com/v1/api.json?rss_url=';
 const PRIORITY_KEYWORDS = ['HSVP', 'HUDA', 'GMADA', 'PUDA', 'Home Loan', 'Housing Board', 'RERA'];
 
-const fetchOfficialAnnouncements = () => [
+export const OFFICIAL_AUTHORITY_PORTALS = [
     {
-        title: 'HSVP (Haryana Shehri Vikas Pradhikaran): Official Sector & Public Notice Portal',
-        link: 'https://hsvphry.org.in/Pages/News_updates.aspx',
-        pubDate: null,
-        description: 'Official HSVP portal for sector policy notices, plot transfer guidelines, and public announcements across Haryana (Kurukshetra & Panchkula).',
-        source: 'HSVP Haryana',
-        isOfficial: true,
+        id: 'hsvp-haryana',
+        name: 'HSVP Haryana',
+        title: 'Haryana Shehri Vikas Pradhikaran (HSVP)',
+        url: 'https://hsvphry.org.in/',
+        region: 'Haryana (Kurukshetra & Panchkula)',
+        description: 'Official authority portal for sector plot records, transfer rules, and public notices in Haryana.',
     },
     {
-        title: 'GMADA (Greater Mohali Area Development Authority): Planning & Allotment Updates',
-        link: 'https://gmada.gov.in/',
-        pubDate: null,
-        description: 'Official GMADA portal covering Mohali, Aerocity, IT City, New Chandigarh (Mullanpur LPA), and regional master plans.',
-        source: 'GMADA Punjab',
-        isOfficial: true,
+        id: 'gmada-punjab',
+        name: 'GMADA Punjab',
+        title: 'Greater Mohali Area Development Authority (GMADA)',
+        url: 'https://gmada.gov.in/',
+        region: 'Mohali & New Chandigarh',
+        description: 'Official planning and allotment portal covering Mohali, Aerocity, IT City, and Mullanpur LPA.',
     },
     {
-        title: 'Chandigarh Housing Board & Estate Office Public Information',
-        link: 'https://www.chbonline.in/',
-        pubDate: null,
-        description: 'Official Chandigarh Housing Board notices covering CHB schemes, property rules, and resident updates.',
-        source: 'CHB Official',
-        isOfficial: true,
+        id: 'chb-chandigarh',
+        name: 'CHB Chandigarh',
+        title: 'Chandigarh Housing Board (CHB)',
+        url: 'https://www.chbonline.in/',
+        region: 'Chandigarh (UT)',
+        description: 'Official housing board portal for CHB property transfer and scheme information.',
     },
     {
-        title: 'Department of Town & Country Planning, Haryana (DTCP) — Licence & CLU Portal',
-        link: 'https://tcpharyana.gov.in/',
-        pubDate: null,
-        description: 'Official DTCP Haryana portal for verifying colony licences, Change of Land Use (CLU), and zoning plans.',
-        source: 'DTCP Haryana',
-        isOfficial: true,
+        id: 'dtcp-haryana',
+        name: 'DTCP Haryana',
+        title: 'Department of Town & Country Planning, Haryana',
+        url: 'https://tcpharyana.gov.in/',
+        region: 'Haryana',
+        description: 'Official portal for checking colony licences, zoning plans, and Change of Land Use (CLU).',
     },
     {
-        title: 'Department of Housing & Urban Development, Punjab (PUDA)',
-        link: 'https://pbhousing.gov.in/',
-        pubDate: null,
-        description: 'Official Punjab housing and urban development portal covering state urban planning and colony regulations.',
-        source: 'TCP / PUDA Punjab',
-        isOfficial: true,
+        id: 'puda-punjab',
+        name: 'PUDA Punjab',
+        title: 'Department of Housing & Urban Development (PUDA)',
+        url: 'https://pbhousing.gov.in/',
+        region: 'Punjab (Mohali, Zirakpur, Kharar)',
+        description: 'Official state portal for urban development norms and approved residential colonies.',
     },
     {
-        title: 'Department of Urban Local Bodies, Haryana',
-        link: 'https://ulbharyana.gov.in/',
-        pubDate: null,
-        description: 'Municipal property tax, NDC, and urban local body services across Haryana cities including Kurukshetra.',
-        source: 'ULB Haryana',
-        isOfficial: true,
+        id: 'ulb-haryana',
+        name: 'ULB Haryana',
+        title: 'Urban Local Bodies, Haryana',
+        url: 'https://ulbharyana.gov.in/',
+        region: 'Haryana Municipal Areas',
+        description: 'Official municipal portal for property ID, NDC, and local urban services.',
     },
 ];
+
+export function getOfficialAuthorityResources() {
+    return OFFICIAL_AUTHORITY_PORTALS;
+}
+
+export function cleanNewsText(value, maxLen = 220) {
+    if (!value || typeof value !== 'string') return '';
+    const stripped = value
+        .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, ' ')
+        .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, ' ')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .replace(/&amp;/gi, '&')
+        .replace(/&quot;/gi, '"')
+        .replace(/&#39;/gi, "'")
+        .replace(/&lt;/gi, '<')
+        .replace(/&gt;/gi, '>')
+        .replace(/\s+/g, ' ')
+        .trim();
+    if (!maxLen || stripped.length <= maxLen) return stripped;
+    return stripped.slice(0, maxLen - 1).trimEnd() + '…';
+}
+
+export function parseValidHttpUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return null;
+    const trimmed = rawUrl.trim();
+    try {
+        const parsed = new URL(trimmed);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+        return parsed.toString();
+    } catch {
+        return null;
+    }
+}
+
+export function parseUsablePubDate(rawDate, nowMs = Date.now()) {
+    if (!rawDate) return null;
+    const d = new Date(rawDate);
+    const ts = d.getTime();
+    if (!Number.isFinite(ts)) return null;
+    const year = d.getUTCFullYear();
+    if (year < 2020 || ts > nowMs + 86400000) return null;
+    return d.toISOString();
+}
+
+export function normalizeNewsItems(rawItems = [], { city = null, nowMs = Date.now() } = {}) {
+    if (!Array.isArray(rawItems) || rawItems.length === 0) return [];
+
+    const valid = [];
+    const seen = new Set();
+
+    for (const item of rawItems) {
+        if (!item || typeof item !== 'object') continue;
+        const title = cleanNewsText(item.title, 200);
+        if (!title || title.length < 5) continue;
+
+        const link = parseValidHttpUrl(item.link || item.url);
+        if (!link) continue;
+
+        const isoPubDate = parseUsablePubDate(item.pubDate || item.publishedAt, nowMs);
+        if (!isoPubDate) continue;
+
+        let hostnameSource = '';
+        try {
+            hostnameSource = new URL(link).hostname.replace(/^www\./, '');
+        } catch {
+            hostnameSource = '';
+        }
+        const source = cleanNewsText(item.source || item.author || hostnameSource, 80);
+        if (!source) continue;
+
+        const dedupeKey = `${title.toLowerCase()}::${link}`;
+        if (seen.has(dedupeKey)) continue;
+        seen.add(dedupeKey);
+
+        const description = cleanNewsText(item.description || item.content || '', 220);
+        const contentUpper = `${title} ${description}`.toUpperCase();
+
+        let priorityScore = 0;
+        PRIORITY_KEYWORDS.forEach((keyword) => {
+            if (contentUpper.includes(keyword.toUpperCase())) priorityScore += 100;
+        });
+
+        const matchesCity = city ? contentUpper.includes(String(city).toUpperCase()) : false;
+        if (matchesCity) priorityScore += 50;
+
+        if (city && !matchesCity && priorityScore < 100) {
+            continue;
+        }
+
+        valid.push({
+            title,
+            link,
+            pubDate: isoPubDate,
+            source,
+            description,
+            priorityScore,
+        });
+    }
+
+    return valid
+        .sort((a, b) => {
+            if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
+            return new Date(b.pubDate).getTime() - new Date(a.pubDate).getTime();
+        })
+        .slice(0, 12);
+}
 
 async function fetchFeedWithTimeout(feedUrl, timeoutMs = 3500) {
     const controller = new AbortController();
@@ -82,55 +189,11 @@ async function fetchFeedWithTimeout(feedUrl, timeoutMs = 3500) {
 
 export const fetchRealEstateNews = async (city = null) => {
     try {
-        const officialUpdates = fetchOfficialAnnouncements();
         const results = await Promise.all(RSS_FEEDS.map((feed) => fetchFeedWithTimeout(feed, 3500)));
-
-        let allNews = [
-            ...officialUpdates,
-            ...results.flatMap((data) => (Array.isArray(data?.items) ? data.items : [])),
-        ];
-
-        allNews = allNews.filter(
-            (item, index, self) => item?.title && index === self.findIndex((t) => t.title === item.title)
-        );
-
-        const scoredNews = allNews.map((item) => {
-            let score = 0;
-            const content = `${item.title || ''} ${item.description || ''}`.toUpperCase();
-
-            PRIORITY_KEYWORDS.forEach((keyword) => {
-                if (content.includes(keyword.toUpperCase())) score += 100;
-            });
-
-            if (city && content.includes(city.toUpperCase())) {
-                score += 50;
-            }
-
-            if (item.isOfficial) {
-                score += 500;
-            }
-
-            return { ...item, priorityScore: score };
-        });
-
-        const filteredNews = city
-            ? scoredNews.filter(
-                  (item) =>
-                      item.priorityScore >= 50 ||
-                      `${item.title || ''} ${item.description || ''}`.toLowerCase().includes(city.toLowerCase())
-              )
-            : scoredNews;
-
-        return filteredNews
-            .sort((a, b) => {
-                if (b.priorityScore !== a.priorityScore) return b.priorityScore - a.priorityScore;
-                const timeA = a.pubDate ? new Date(a.pubDate).getTime() || 0 : 0;
-                const timeB = b.pubDate ? new Date(b.pubDate).getTime() || 0 : 0;
-                return timeB - timeA;
-            })
-            .slice(0, 12);
+        const rawItems = results.flatMap((data) => (Array.isArray(data?.items) ? data.items : []));
+        return normalizeNewsItems(rawItems, { city });
     } catch (error) {
         console.error('Error fetching real estate news:', error?.message || 'unknown');
-        return fetchOfficialAnnouncements();
+        return [];
     }
 };

@@ -1,7 +1,7 @@
 'use client';
 /* global process */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
     Calendar,
     User,
@@ -51,6 +51,7 @@ const ConsultationForm = ({ onClose }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
     const [showMapPlaceholder, setShowMapPlaceholder] = useState(false);
+    const renderedAt = useRef(Date.now());
 
     // Dynamic Data State
     const [projects, setProjects] = useState([]);
@@ -145,14 +146,18 @@ const ConsultationForm = ({ onClose }) => {
         setLoading(true);
         setError(null);
         try {
-            await submitLead(formData);
+            await submitLead({
+                ...formData,
+                _renderedAt: renderedAt.current,
+            });
             setSubmitted(true);
             setTimeout(() => {
                 onClose();
             }, 3000);
         } catch (err) {
             console.error('Submission failed:', err);
-            setError('Submission failed. Please try again or contact us directly.');
+            const serverErr = err?.response?.data?.details?.[0] || err?.response?.data?.error;
+            setError(serverErr || 'Submission failed. Please try again or contact us directly.');
         } finally {
             setLoading(false);
         }

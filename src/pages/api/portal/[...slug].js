@@ -7,7 +7,7 @@ import { sanitizeText } from '../../../lib/formValidation.js';
 export const config = {
   api: {
     bodyParser: {
-      sizeLimit: '1mb',
+      sizeLimit: '15mb',
     },
   },
 };
@@ -92,6 +92,7 @@ function isAllowedPortalRoute(method, slug) {
       if (slug.length === 4 && b === 'agreements' && SAFE_OBJECT_ID.test(c) && d === 'sign') return true;
       if (slug.length === 4 && b === 'handovers' && SAFE_OBJECT_ID.test(c) && d === 'acknowledge-move-in') return true;
       if (slug.length === 4 && b === 'obligations' && SAFE_OBJECT_ID.test(c) && d === 'pay-order') return true;
+      if (slug.length === 4 && b === 'payments' && SAFE_OBJECT_ID.test(c) && d === 'verify') return true;
       if (slug.length === 2 && b === 'maintenance') return true;
       if (slug.length === 4 && b === 'tenancies' && SAFE_OBJECT_ID.test(c) && d === 'exit-notice') return true;
       if (slug.length === 4 && b === 'exit-settlements' && SAFE_OBJECT_ID.test(c) && d === 'respond') return true;

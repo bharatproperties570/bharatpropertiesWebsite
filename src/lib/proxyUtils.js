@@ -1,17 +1,24 @@
-/**
- * Proxy Security & Query Parameter Sanitization Utilities
- *
- * Enforces security invariants on outgoing proxy requests to upstream CRM:
- * - Strips `all` parameter so browser visitors can never trigger full exports.
- * - Clamps `limit` to a maximum of 200 (and minimum of 1).
- * - Preserves standard query parameters (city, search, category, etc.).
- */
+export const MAX_PROXY_LIMIT = 500;
+export const MAX_PROXY_RESPONSE_BYTES = 5 * 1024 * 1024; // 5 MiB bound
+
+const ALLOWED_QUERY_KEYS = new Set([
+  'type',
+  'limit',
+  'city',
+  'status',
+  'intent',
+  'project',
+  'block',
+  'furnishing',
+  'tenantPreference',
+  'minRent',
+  'maxRent',
+]);
 
 /**
- * Sanitizes query parameters from an incoming request URL before proxying upstream.
- *
- * @param {string} urlString - Incoming request URL or query string (e.g. req.url)
- * @returns {string} Sanitized query string with leading '?' or empty string
+ * Sanitizes outgoing query parameters for the public CRM proxy:
+ * - Drops unknown keys and `all` bulk-export parameters.
+ * - Preserves `limit` up to MAX_PROXY_LIMIT (500, aligned with sitemap retrieval).
  */
 export function sanitizeProxyQuery(urlString) {
   if (!urlString || typeof urlString !== 'string') return '';
@@ -20,23 +27,24 @@ export function sanitizeProxyQuery(urlString) {
   if (qIndex === -1) return '';
 
   const search = urlString.slice(qIndex);
-  const params = new URLSearchParams(search);
+  const incoming = new URLSearchParams(search);
+  const clean = new URLSearchParams();
 
-  // 1. Strip 'all' parameter completely (prevents full export trigger from browser)
-  params.delete('all');
-
-  // 2. Clamp 'limit' to max 200 and min 1
-  if (params.has('limit')) {
-    const rawLimit = params.get('limit');
-    const parsed = parseInt(rawLimit, 10);
-    if (!isNaN(parsed)) {
-      const clamped = Math.max(1, Math.min(parsed, 200));
-      params.set('limit', String(clamped));
-    } else {
-      params.delete('limit');
+  for (const [key, value] of incoming.entries()) {
+    if (!ALLOWED_QUERY_KEYS.has(key)) continue;
+    if (key === 'limit') {
+      const parsed = parseInt(value, 10);
+      if (!Number.isNaN(parsed)) {
+        clean.set('limit', String(Math.max(1, Math.min(parsed, MAX_PROXY_LIMIT))));
+      }
+      continue;
+    }
+    const trimmed = String(value).trim();
+    if (trimmed && !trimmed.includes('$')) {
+      clean.set(key, trimmed.slice(0, 120));
     }
   }
 
-  const result = params.toString();
+  const result = clean.toString();
   return result ? `?${result}` : '';
 }

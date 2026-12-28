@@ -158,28 +158,29 @@ test('Proxy Query Sanitizer: strips all=1 completely', () => {
   assert.equal(sanitized, '');
 });
 
-test('Proxy Query Sanitizer: strips all=true and any all parameter variant', () => {
-  const sanitized = sanitizeProxyQuery('/api/public/listings?all=true&foo=bar');
-  assert.equal(sanitized, '?foo=bar');
+test('Proxy Query Sanitizer: strips all=true and unknown keys completely', () => {
+  const sanitized = sanitizeProxyQuery('/api/public/listings?all=true&foo=bar&city=Mohali');
+  assert.equal(sanitized, '?city=Mohali');
 });
 
-test('Proxy Query Sanitizer: clamps limit > 200 down to 200', () => {
-  const sanitized = sanitizeProxyQuery('/api/public/listings?limit=500');
-  assert.equal(sanitized, '?limit=200');
+test('Proxy Query Sanitizer: clamps limit > 500 down to 500', () => {
+  const sanitized = sanitizeProxyQuery('/api/public/listings?limit=750');
+  assert.equal(sanitized, '?limit=500');
 });
 
-test('Proxy Query Sanitizer: clamps extreme limit down to 200 and strips all', () => {
+test('Proxy Query Sanitizer: clamps extreme limit down to 500 and strips all', () => {
   const sanitized = sanitizeProxyQuery('/api/public/listings?all=1&limit=999999&city=Mohali');
   const params = new URLSearchParams(sanitized.slice(1));
   assert.equal(params.get('all'), null);
-  assert.equal(params.get('limit'), '200');
+  assert.equal(params.get('limit'), '500');
   assert.equal(params.get('city'), 'Mohali');
 });
 
-test('Proxy Query Sanitizer: preserves valid limit <= 200', () => {
+test('Proxy Query Sanitizer: preserves valid limit <= 500 and rental query params', () => {
   assert.equal(sanitizeProxyQuery('/api/public/listings?limit=50'), '?limit=50');
-  assert.equal(sanitizeProxyQuery('/api/public/listings?limit=200'), '?limit=200');
+  assert.equal(sanitizeProxyQuery('/api/public/listings?limit=500'), '?limit=500');
   assert.equal(sanitizeProxyQuery('/api/public/listings?limit=1'), '?limit=1');
+  assert.equal(sanitizeProxyQuery('/api/public/listings?intent=Rent&minRent=20000&maxRent=50000'), '?intent=Rent&minRent=20000&maxRent=50000');
 });
 
 test('Proxy Query Sanitizer: clamps limit <= 0 to min 1', () => {

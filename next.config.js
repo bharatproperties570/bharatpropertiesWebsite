@@ -6,13 +6,13 @@ const __dirname = path.dirname(__filename);
 
 const cspReportOnly = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com https://www.googletagmanager.com",
+  "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://maps.googleapis.com https://maps.gstatic.com https://www.googletagmanager.com https://checkout.razorpay.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob: https://api.bharatproperties.co https://www.bharatproperties.co https://bharatproperties.co https://lh3.googleusercontent.com https://drive.google.com https://images.unsplash.com https://maps.googleapis.com https://maps.gstatic.com",
   "media-src 'self' https://cdn.pixabay.com https://api.bharatproperties.co",
-  "connect-src 'self' https://api.bharatproperties.co https://generativelanguage.googleapis.com https://maps.googleapis.com https://www.google-analytics.com",
-  "frame-src 'self' https://www.google.com https://maps.google.com",
+  "connect-src 'self' https://api.bharatproperties.co https://generativelanguage.googleapis.com https://maps.googleapis.com https://www.google-analytics.com https://api.razorpay.com",
+  "frame-src 'self' https://www.google.com https://maps.google.com https://api.razorpay.com https://checkout.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

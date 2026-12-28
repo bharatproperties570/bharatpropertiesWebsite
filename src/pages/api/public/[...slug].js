@@ -1,13 +1,14 @@
 /* global process */
-import { getSiteUrl, IS_PRODUCTION } from '../../../lib/env';
-import { leadSubmissionLimiter, publicApiLimiter } from '../../../lib/rateLimit';
-import { getValidatedClientIp } from '../../../lib/ipUtils';
-import { sanitizeProxyQuery } from '../../../lib/proxyUtils';
+import { getSiteUrl, IS_PRODUCTION } from '../../../lib/env.js';
+import { leadSubmissionLimiter, publicApiLimiter } from '../../../lib/rateLimit.js';
+import { getValidatedClientIp } from '../../../lib/ipUtils.js';
+import { MAX_PROXY_RESPONSE_BYTES, sanitizeProxyQuery } from '../../../lib/proxyUtils.js';
+import { sanitizeProxyResponse } from '../../../lib/crmPublicAllowlist.js';
 import {
   validateLeadPayload,
   validatePropertyPayload,
-  validateWaSiteVisitPayload
-} from '../../../lib/formValidation';
+  validateWaSiteVisitPayload,
+} from '../../../lib/formValidation.js';
 
 export const config = {
   api: {
@@ -34,6 +35,13 @@ const ALLOWED_POST_SINGLE = new Set([
   'submit-lead',
   'submit-property',
   'wa-site-visit'
+]);
+
+const CACHEABLE_PUBLIC_GET = new Set([
+  'projects',
+  'listings',
+  'public-settings',
+  'google-reviews',
 ]);
 
 function isSameOrigin(req) {
@@ -110,10 +118,12 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: 'Endpoint not found' });
   }
 
+  const endpoint = slugArray[0];
   const slugPath = '/' + slugArray.map(encodeURIComponent).join('/');
 
   // 1. Same-Origin & Content-Type enforcement for POST requests
   if (method === 'POST') {
+    res.setHeader('Cache-Control', 'no-store');
     if (!isSameOrigin(req)) {
       console.warn(`[Proxy] [${requestId}] Blocked cross-origin POST to ${slugPath} from origin: ${req.headers.origin || 'none'}`);
       return res.status(403).json({ error: 'Cross-origin request forbidden' });
@@ -164,9 +174,9 @@ export default async function handler(req, res) {
     }
   }
 
-  const apiBaseUrl = process.env.CRM_API_BASE_URL || 'https://api.bharatproperties.co/api/public';
+  const apiBaseUrl = (process.env.CRM_API_BASE_URL || 'https://api.bharatproperties.co/api/public').replace(/\/+$/, '');
   const apiKey = process.env.CRM_API_KEY || '';
-  const queryString = sanitizeProxyQuery(req.url);
+  const queryString = method === 'GET' ? sanitizeProxyQuery(req.url) : '';
   const apiUrl = `${apiBaseUrl}${slugPath}${queryString}`;
 
   const clientIp = getValidatedClientIp(req);
@@ -196,15 +206,41 @@ export default async function handler(req, res) {
       return res.status(response.status).json({ error: 'Upstream service error' });
     }
 
-    const data = await response.json();
-    return res.status(response.status).json(data);
+    const contentLengthHeader = Number(response.headers.get('content-length') || 0);
+    if (contentLengthHeader > MAX_PROXY_RESPONSE_BYTES) {
+      console.error(`[Proxy] [${requestId}] Upstream Content-Length exceeded limit (${contentLengthHeader} bytes) for ${slugPath}`);
+      return res.status(502).json({ error: 'Upstream payload exceeds safe size limit' });
+    }
+
+    const rawText = await response.text();
+    if (Buffer.byteLength(rawText, 'utf8') > MAX_PROXY_RESPONSE_BYTES) {
+      console.error(`[Proxy] [${requestId}] Upstream payload exceeded limit for ${slugPath}`);
+      return res.status(502).json({ error: 'Upstream payload exceeds safe size limit' });
+    }
+
+    const rawData = rawText ? JSON.parse(rawText) : {};
+    const safeData = sanitizeProxyResponse(endpoint, rawData);
+
+    if (method === 'GET') {
+      if (CACHEABLE_PUBLIC_GET.has(endpoint)) {
+        res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+      } else {
+        res.setHeader('Cache-Control', 'no-store');
+      }
+    }
+
+    if (safeData && safeData.data === null && slugArray.length === 2) {
+      return res.status(404).json({ error: 'Not found' });
+    }
+
+    return res.status(response.status).json(safeData);
   } catch (error) {
     clearTimeout(timeoutId);
-    if (error.name === 'AbortError') {
+    if (error?.name === 'AbortError') {
       console.warn(`[Proxy] [${requestId}] Request timeout for ${slugPath}`);
       return res.status(504).json({ error: 'Gateway timeout' });
     }
-    console.error(`[Proxy] [${requestId}] Upstream connection failure:`, error.message || error);
+    console.error(`[Proxy] [${requestId}] Upstream connection failure:`, error?.message || 'unknown');
     return res.status(502).json({ error: 'Service temporarily unavailable' });
   }
 }

@@ -104,6 +104,7 @@ export const portalApi = {
     signAgreement: (id, body = {}) => portalRequest('POST', `/tenant/agreements/${id}/sign`, body),
     acknowledgeMoveIn: (id, body = {}) => portalRequest('POST', `/tenant/handovers/${id}/acknowledge-move-in`, body),
     createRentPayOrder: (obligationId, body = {}) => portalRequest('POST', `/tenant/obligations/${obligationId}/pay-order`, body),
+    verifyRentPayment: (paymentId, body = {}) => portalRequest('POST', `/tenant/payments/${paymentId}/verify`, body),
     submitMaintenance: (body) => portalRequest('POST', '/tenant/maintenance', body),
     serveExitNotice: (tenancyId, body = {}) => portalRequest('POST', `/tenant/tenancies/${tenancyId}/exit-notice`, body),
     respondExitSettlement: (id, body) => portalRequest('POST', `/tenant/exit-settlements/${id}/respond`, body)

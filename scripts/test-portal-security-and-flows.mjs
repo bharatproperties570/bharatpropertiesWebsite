@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import handler from '../src/pages/api/portal/[...slug].js';
+import fs from 'node:fs';
+import path from 'node:path';
+import handler, { config as portalProxyConfig } from '../src/pages/api/portal/[...slug].js';
+import publicHandler from '../src/pages/api/public/[...slug].js';
 import { portalApi, getPortalSession, clearPortalSession } from '../src/services/portalService.js';
 import { mapDealToProperty } from '../src/services/crmService.js';
 import { validateLeadPayload, validatePropertyPayload } from '../src/lib/formValidation.js';
@@ -155,6 +158,23 @@ test('Portal BFF enforces route allowlist, origin/CSRF protection, cookie forwar
       headers: { host: 'www.bharatproperties.co', authorization: 'Bearer expired' }
     }, expRes);
     assert.equal(expRes.statusCode, 401);
+
+    // 7b. Tenant payment verify route is allowed through Portal BFF and body sizeLimit supports 10MB base64 KYC uploads
+    assert.equal(portalProxyConfig?.api?.bodyParser?.sizeLimit, '15mb');
+    const payVerifyRes = createMockRes();
+    await handler({
+      method: 'POST',
+      query: { slug: ['tenant', 'payments', '6b0aee57f4b2953f8abad5ec', 'verify'] },
+      headers: {
+        host: 'www.bharatproperties.co',
+        origin: 'https://www.bharatproperties.co',
+        'content-type': 'application/json',
+        authorization: 'Bearer jwt123'
+      },
+      body: { sandboxSimulate: true }
+    }, payVerifyRes);
+    assert.equal(payVerifyRes.statusCode, 200);
+    assert.equal(payVerifyRes.body?.data?.path, '/api/portal/tenant/payments/6b0aee57f4b2953f8abad5ec/verify');
   } finally {
     await new Promise((resolve) => server.close(resolve));
     if (prevPortalBase === undefined) delete process.env.CRM_PORTAL_API_BASE_URL;
@@ -227,6 +247,9 @@ test('portalService handles OTP, magic links, role switcher, 401 expiry auto-cle
     const exitResp = await portalApi.respondExitSettlement('ex-1', { action: 'Acknowledged', remarks: 'Confirmed' });
     assert.equal(exitResp.ok, true);
 
+    const payVerifyClientResp = await portalApi.verifyRentPayment('6b0aee57f4b2953f8abad5ec', { sandboxSimulate: true });
+    assert.equal(payVerifyClientResp.ok, true);
+
     const switched = await portalApi.switchRole('tenant');
     assert.equal(switched.portalRole, 'tenant');
     assert.equal(getPortalSession().token, 'tok-tenant');
@@ -298,4 +321,18 @@ test('mapDealToProperty unwraps populated Lookup objects on sizeLabel, propertyT
   assert.equal(mapped.status, 'Available');
   assert.equal(mapped.location.city, 'Kurukshetra');
   assert.equal(mapped.technical.facing, 'North-East');
+});
+
+test('Tenant Portal replaces fake static storageKey with real base64 KYC file upload and payment checkout verification', () => {
+  const tenantPageSrc = fs.readFileSync(path.join(process.cwd(), 'src/app/portal/tenant/page.js'), 'utf8');
+  assert.equal(tenantPageSrc.includes('/uploads/kyc/portal-id.pdf'), false);
+  assert.match(tenantPageSrc, /FileReader/);
+  assert.match(tenantPageSrc, /base64Content/);
+  assert.match(tenantPageSrc, /verifyRentPayment/);
+  assert.match(tenantPageSrc, /checkout\.razorpay\.com/);
+
+  assert.equal(typeof publicHandler, 'function');
+  const publicProxySrc = fs.readFileSync(path.join(process.cwd(), 'src/pages/api/public/[...slug].js'), 'utf8');
+  assert.match(publicProxySrc, /sanitizeProxyResponse/);
+  assert.match(publicProxySrc, /request-visit/);
 });

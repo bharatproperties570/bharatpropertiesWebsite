@@ -2,14 +2,19 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Menu, X, Phone, Calendar } from 'lucide-react';
 import logo from '../assets/logo.png';
 
 
 const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBookConsultation, onAboutClick, groupedData, isLoading }) => {
+    const pathname = usePathname();
     const { projectsByCity = {}, listingsByCity = {} } = groupedData || {};
     const [isScrolled, setIsScrolled] = useState(false);
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+    const useLightHeader = isScrolled || (Boolean(pathname) && pathname !== '/');
 
     useEffect(() => {
         const handleScroll = () => {
@@ -26,13 +31,13 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
         width: '100%',
         zIndex: 2000,
         transition: 'all 0.5s cubic-bezier(0.16, 1, 0.3, 1)',
-        backgroundColor: isScrolled ? 'rgba(255, 255, 255, 0.85)' : 'transparent',
-        backdropFilter: isScrolled ? 'blur(20px) saturate(180%)' : 'none',
-        WebkitBackdropFilter: isScrolled ? 'blur(20px) saturate(180%)' : 'none',
-        borderBottom: isScrolled ? '1px solid rgba(15, 23, 42, 0.08)' : 'none',
-        boxShadow: isScrolled ? 'var(--shadow-premium)' : 'none',
-        padding: isScrolled ? '0.6rem 0' : '1.25rem 0',
-        color: isScrolled ? 'var(--color-primary)' : 'var(--color-bg-white)',
+        backgroundColor: useLightHeader ? 'rgba(255, 255, 255, 0.92)' : 'transparent',
+        backdropFilter: useLightHeader ? 'blur(20px) saturate(180%)' : 'none',
+        WebkitBackdropFilter: useLightHeader ? 'blur(20px) saturate(180%)' : 'none',
+        borderBottom: useLightHeader ? '1px solid rgba(15, 23, 42, 0.08)' : 'none',
+        boxShadow: useLightHeader ? 'var(--shadow-premium)' : 'none',
+        padding: isScrolled ? '0.6rem 0' : '1.05rem 0',
+        color: useLightHeader ? 'var(--color-primary)' : 'var(--color-bg-white)',
     };
 
     const navLinkStyles = {
@@ -64,7 +69,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
             `}</style>
             <div className="container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 {/* Logo */}
-                <a
+                <Link
                     href="/"
                     onClick={(e) => {
                         if (onLogoClick) {
@@ -76,7 +81,7 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                     style={{ fontFamily: 'var(--font-heading)', fontSize: '1.5rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: 'pointer', textDecoration: 'none', color: 'inherit' }}>
                     <Image src={logo} alt="Bharat Properties Logo" height={70} width={200} style={{ width: 'auto', height: '70px' }} priority />
                     <span>Bharat Properties</span>
-                </a>
+                </Link>
 
                 {/* Desktop Nav */}
                 <nav style={{ display: 'none', gap: '2rem', alignItems: 'center' }} className="desktop-nav">
@@ -251,7 +256,14 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                             </div>
                         </div>
                     )}
-                    <a
+                    <Link
+                        href="/search?intent=Rent"
+                        className="nav-link"
+                        style={navLinkStyles}
+                    >
+                        Rentals
+                    </Link>
+                    <Link
                         href="/about"
                         style={navLinkStyles}
                         className="nav-link"
@@ -263,21 +275,36 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                         }}
                     >
                         About
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                         href="/blog"
                         className="nav-link"
                         style={navLinkStyles}
                     >
                         Blog
-                    </a>
-                    <a
+                    </Link>
+                    <Link
                         href="/#contact"
                         className="nav-link"
                         style={navLinkStyles}
                     >
                         Contact
-                    </a>
+                    </Link>
+                    <Link
+                        href="/portal/login"
+                        className="nav-link"
+                        style={{
+                            ...navLinkStyles,
+                            padding: '0.45rem 0.95rem',
+                            borderRadius: '50px',
+                            border: useLightHeader ? '1px solid rgba(15, 23, 42, 0.2)' : '1px solid rgba(255, 255, 255, 0.45)',
+                            fontSize: '0.82rem',
+                            fontWeight: 700,
+                            textDecoration: 'none'
+                        }}
+                    >
+                        Owner / Tenant Portal
+                    </Link>
                     <button
                         onClick={onBookConsultation}
                         className="btn-calendar"
@@ -367,8 +394,10 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                     flexDirection: 'column',
                     gap: '1rem'
                 }}>
-                    <a href="/#featured" onClick={() => setIsMobileMenuOpen(false)}>Properties</a>
-                    <a
+                    <Link href="/#featured" onClick={() => setIsMobileMenuOpen(false)}>Properties</Link>
+                    <Link href="/search?intent=Rent" onClick={() => setIsMobileMenuOpen(false)}>Verified Rentals</Link>
+                    <Link href="/portal/login" onClick={() => setIsMobileMenuOpen(false)} style={{ fontWeight: 700, color: '#1d4ed8' }}>Owner / Tenant Portal</Link>
+                    <Link
                         href="/about"
                         onClick={(e) => {
                             if (onAboutClick) {
@@ -379,9 +408,9 @@ const Header = ({ onLogoClick, selectedCity, onSelectCity, onPostProperty, onBoo
                         }}
                     >
                         About
-                    </a>
-                    <a href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Blog</a>
-                    <a href="/#contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</a>
+                    </Link>
+                    <Link href="/blog" onClick={() => setIsMobileMenuOpen(false)}>Blog</Link>
+                    <Link href="/#contact" onClick={() => setIsMobileMenuOpen(false)}>Contact</Link>
                 </div>
             )}
 

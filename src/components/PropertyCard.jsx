@@ -1,5 +1,7 @@
 import React from 'react';
+import Image from 'next/image';
 import { MapPin, Bed, Bath, Square, Plus, Heart, Building2 } from 'lucide-react';
+import RentalTrustBadges from './RentalTrustBadges';
 
 const PropertyCard = ({ property, onClick }) => {
     const locationStr = property.location
@@ -26,12 +28,13 @@ const PropertyCard = ({ property, onClick }) => {
         >
             <div style={{ position: 'relative', height: '260px', overflow: 'hidden', aspectRatio: '16/9' }}>
                 {property.image ? (
-                    <img
+                    <Image
                         src={property.image}
-                        alt={`${property.title} in ${locationStr} - Bharat Properties`}
-                        style={{ width: '100%', height: '100%', objectFit: 'cover', transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }}
+                        alt={`${property.title || 'Property'} in ${locationStr} - Bharat Properties`}
+                        fill
+                        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                        style={{ objectFit: 'cover', transition: 'transform 0.6s cubic-bezier(0.4, 0, 0.2, 1)' }}
                         className="property-image-hover"
-                        referrerPolicy="no-referrer"
                         loading="lazy"
                     />
                 ) : (
@@ -180,7 +183,7 @@ const PropertyCard = ({ property, onClick }) => {
                     }}>
                         🌱 A+ Eco
                     </div>
-                    {property.siteVisitCount !== undefined && (
+                    {Boolean(property.siteVisitCount && property.siteVisitCount > 0) && (
                         <div style={{
                             backgroundColor: 'rgba(255, 255, 255, 0.9)',
                             color: 'var(--color-primary)',
@@ -213,11 +216,14 @@ const PropertyCard = ({ property, onClick }) => {
                     <span>{property.location ? (typeof property.location === 'object' ? property.location.city || 'Unknown' : property.location) : 'Unknown'}</span>
                 </div>
 
-                {/* Future Feature: Appreciation Indicator */}
-                <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ color: 'var(--color-emerald)', fontWeight: 700 }}>↑ +12%</span>
-                    <span style={{ color: 'var(--color-text-muted)' }}>Est. 5-yr growth</span>
-                </div>
+                {property.isRental || property.rentalTrust ? (
+                    <RentalTrustBadges rentalTrust={property.rentalTrust} />
+                ) : (
+                    <div style={{ marginBottom: '1.5rem', padding: '0.75rem', backgroundColor: 'var(--color-bg-light)', borderRadius: 'var(--radius-md)', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <span style={{ color: 'var(--color-emerald)', fontWeight: 700 }}>↑ +12%</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>Est. 5-yr growth</span>
+                    </div>
+                )}
 
                 <div style={{
                     display: 'flex',

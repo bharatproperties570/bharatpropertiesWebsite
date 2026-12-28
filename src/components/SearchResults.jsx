@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import PropertyListItem from './PropertyListItem';
 import PropertyMapView from './PropertyMapView';
-import { Filter, Map, List, Maximize2, Minimize2, MapPin } from 'lucide-react';
+import { Filter, Map, List, Maximize2, Minimize2, MapPin, Building2 } from 'lucide-react';
 
 // Reusable Filter Component
 const FilterSection = ({ transparent = false, onFilterChange, resultsCount, onShowResults }) => {
@@ -142,10 +143,13 @@ const FilterSection = ({ transparent = false, onFilterChange, resultsCount, onSh
     );
 };
 
-const SearchResults = ({ properties, searchTerm, onPropertySelect }) => {
+const SearchResults = ({ properties, searchTerm, intent = 'All', onPropertySelect }) => {
     const [viewMode, setViewMode] = useState('list');
     const [isFullScreen, setIsFullScreen] = useState(false);
     const [showResultsOnMap, setShowResultsOnMap] = useState(false);
+    const intentHeading = /^(rent|lease)$/i.test(String(intent || ''))
+        ? 'for Rent'
+        : (/^(sell|buy)$/i.test(String(intent || '')) ? 'for Sale' : 'for Sale & Rent');
 
     // Full Screen Map View
     if (viewMode === 'map' && isFullScreen) {
@@ -194,8 +198,19 @@ const SearchResults = ({ properties, searchTerm, onPropertySelect }) => {
                                             onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f8fafc'}
                                             onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                                         >
-                                            <div style={{ width: '100px', height: '100px', flexShrink: 0, borderRadius: '12px', overflow: 'hidden' }}>
-                                                <img src={p.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                            <div style={{ width: '100px', height: '100px', flexShrink: 0, borderRadius: '12px', overflow: 'hidden', position: 'relative', backgroundColor: '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                                {p.image ? (
+                                                    <Image
+                                                        src={p.image}
+                                                        alt={`${p.title || 'Property'} in ${typeof p.location === 'object' ? p.location.city : p.location || 'North India'}`}
+                                                        fill
+                                                        sizes="100px"
+                                                        style={{ objectFit: 'cover' }}
+                                                        loading="lazy"
+                                                    />
+                                                ) : (
+                                                    <Building2 size={28} color="#94a3b8" />
+                                                )}
                                             </div>
                                             <div style={{ flex: 1 }}>
                                                 <h4 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.4rem', color: '#1e293b' }}>{p.title}</h4>
@@ -272,7 +287,7 @@ const SearchResults = ({ properties, searchTerm, onPropertySelect }) => {
                     {/* Header */}
                     <div style={{ marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
                         <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text-main)', margin: 0 }}>
-                            {properties.length} results | Property in {searchTerm || 'All Locations'} for Sale
+                            {properties.length} results | Property in {searchTerm || 'All Locations'} {intentHeading}
                         </h1>
 
                         <div style={{ display: 'flex', backgroundColor: 'white', padding: '0.25rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>

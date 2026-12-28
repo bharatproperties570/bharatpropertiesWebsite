@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, CheckCircle, IndianRupee, MapPin, User, Building2, Tag, Ruler, Loader2, AlertCircle, Briefcase, Users } from 'lucide-react';
 import { countryCodes } from '../data/countryCodes';
 import { submitListing, fetchProjects, fetchPublicSettings, fetchAvailableUnits } from '../services/crmService';
+import { trackLeadSubmit } from '../lib/analytics';
 
 const PostPropertyForm = ({ onClose }) => {
     const [formData, setFormData] = useState({
@@ -10,6 +11,13 @@ const PostPropertyForm = ({ onClose }) => {
         unitNo: '',
         intent: 'Sell',
         expectedPrice: '',
+        monthlyRent: '',
+        securityDeposit: '',
+        maintenanceCharges: '',
+        furnishingStatus: 'Semi-Furnished',
+        preferredTenantType: 'Any',
+        lockInMonths: '6',
+        petAllowed: false,
         totalArea: '',
         areaUnit: 'Sq Yard',
         role: 'Owner',
@@ -188,6 +196,7 @@ const PostPropertyForm = ({ onClose }) => {
         setLoading(true);
         setError(null);
         try {
+            const isRental = ['Rent', 'Lease'].includes(formData.intent);
             const payload = {
                 ...formData,
                 fullName: formData.contact.name,
@@ -195,9 +204,20 @@ const PostPropertyForm = ({ onClose }) => {
                 email: formData.contact.email,
                 project: formData.projectName,
                 availableFor: formData.intent,
-                associateWith: formData.role
+                associateWith: formData.role,
+                ...(isRental ? {
+                    monthlyRent: Number(formData.monthlyRent || formData.expectedPrice || 0),
+                    expectedPrice: Number(formData.monthlyRent || formData.expectedPrice || 0),
+                    securityDeposit: Number(formData.securityDeposit || 0),
+                    maintenanceCharges: Number(formData.maintenanceCharges || 0),
+                    furnishingStatus: formData.furnishingStatus,
+                    preferredTenantType: formData.preferredTenantType,
+                    lockInMonths: Number(formData.lockInMonths || 6),
+                    petAllowed: Boolean(formData.petAllowed)
+                } : {})
             };
             await submitListing(payload);
+            trackLeadSubmit('post_property_form');
             setSubmitted(true);
             setTimeout(() => onClose(), 3000);
         } catch (err) {
@@ -413,12 +433,43 @@ const PostPropertyForm = ({ onClose }) => {
                                     <h3 style={sectionTitleStyle}>Pricing & Details</h3>
                                 </div>
                                 <div className="input-group">
-                                    <label style={labelStyle(activeField === 'price')}>Expected Price (₹)</label>
+                                    <label style={labelStyle(activeField === 'price')}>
+                                        {['Rent', 'Lease'].includes(formData.intent) ? 'Monthly Rent (₹)' : 'Expected Price (₹)'}
+                                    </label>
                                     <div style={{ position: 'relative' }}>
                                         <div style={{ position: 'absolute', left: '1.25rem', top: '50%', transform: 'translateY(-50%)', color: theme.textMuted }}><IndianRupee size={18} /></div>
-                                        <input style={{ ...inputBaseStyle(activeField === 'price'), paddingLeft: '3rem', fontSize: '1.25rem', fontWeight: 800 }} type="number" placeholder="0" onFocus={() => setActiveField('price')} onBlur={() => setActiveField(null)} value={formData.expectedPrice} onChange={e => setFormData({ ...formData, expectedPrice: e.target.value })} required />
+                                        <input style={{ ...inputBaseStyle(activeField === 'price'), paddingLeft: '3rem', fontSize: '1.25rem', fontWeight: 800 }} type="number" placeholder="0" onFocus={() => setActiveField('price')} onBlur={() => setActiveField(null)} value={['Rent', 'Lease'].includes(formData.intent) ? (formData.monthlyRent || formData.expectedPrice) : formData.expectedPrice} onChange={e => setFormData({ ...formData, expectedPrice: e.target.value, ...(['Rent', 'Lease'].includes(formData.intent) ? { monthlyRent: e.target.value } : {}) })} required />
                                     </div>
                                 </div>
+                                {['Rent', 'Lease'].includes(formData.intent) && (
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1rem', marginTop: '1.25rem' }}>
+                                        <div className="input-group">
+                                            <label style={labelStyle(null)}>Security Deposit (₹)</label>
+                                            <input style={inputBaseStyle(false)} type="number" placeholder="e.g. 60000" value={formData.securityDeposit} onChange={e => setFormData({ ...formData, securityDeposit: e.target.value })} />
+                                        </div>
+                                        <div className="input-group">
+                                            <label style={labelStyle(null)}>Maintenance / mo (₹)</label>
+                                            <input style={inputBaseStyle(false)} type="number" placeholder="e.g. 2500" value={formData.maintenanceCharges} onChange={e => setFormData({ ...formData, maintenanceCharges: e.target.value })} />
+                                        </div>
+                                        <div className="input-group">
+                                            <label style={labelStyle(null)}>Furnishing Status</label>
+                                            <select style={selectStyle(false)} value={formData.furnishingStatus} onChange={e => setFormData({ ...formData, furnishingStatus: e.target.value })}>
+                                                <option value="Unfurnished">Unfurnished</option>
+                                                <option value="Semi-Furnished">Semi-Furnished</option>
+                                                <option value="Fully Furnished">Fully Furnished</option>
+                                            </select>
+                                        </div>
+                                        <div className="input-group">
+                                            <label style={labelStyle(null)}>Preferred Tenant</label>
+                                            <select style={selectStyle(false)} value={formData.preferredTenantType} onChange={e => setFormData({ ...formData, preferredTenantType: e.target.value })}>
+                                                <option value="Any">Any Verified Tenant</option>
+                                                <option value="Family">Family</option>
+                                                <option value="Working Professional">Working Professional</option>
+                                                <option value="Company/Corporate">Corporate Lease</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                )}
                                 <div className="input-group" style={{ marginTop: '1.5rem' }}>
                                     <label style={labelStyle(activeField === 'remarks')}>Additional Remarks</label>
                                     <textarea style={{ ...inputBaseStyle(activeField === 'remarks'), minHeight: '100px', resize: 'vertical' }} placeholder="Any special highlights..." onFocus={() => setActiveField('remarks')} onBlur={() => setActiveField(null)} value={formData.remarks} onChange={e => setFormData({ ...formData, remarks: e.target.value })} />
@@ -435,7 +486,7 @@ const PostPropertyForm = ({ onClose }) => {
                         {loading ? <Loader2 className="animate-spin" size={20} /> : 'Submit Professional Appraisal'}
                     </button>
                 </div>
-                {error && <div style={{ padding: '0.75rem 2.5rem', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
+                {error && <div role="alert" aria-live="assertive" style={{ padding: '0.75rem 2.5rem', backgroundColor: '#fef2f2', color: '#dc2626', fontSize: '0.875rem', textAlign: 'center' }}>{error}</div>}
             </div>
         </div>
     );

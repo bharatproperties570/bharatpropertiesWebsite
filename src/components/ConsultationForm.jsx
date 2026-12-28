@@ -1,5 +1,7 @@
 /* global process */
 import React, { useState, useEffect } from 'react';
+import Image from 'next/image';
+import { trackLeadSubmit } from '../lib/analytics';
 import {
     Calendar,
     User,
@@ -38,7 +40,11 @@ const ConsultationForm = ({ onClose }) => {
         city: '',
         remarks: '',
         dueDate: new Date().toISOString().split('T')[0],
-        dueTime: '12:00'
+        dueTime: '12:00',
+        intent: 'Buy',
+        preferredRentMax: '',
+        tenantType: 'Family',
+        moveInDate: ''
     });
 
     const [submitted, setSubmitted] = useState(false);
@@ -140,6 +146,7 @@ const ConsultationForm = ({ onClose }) => {
         setError(null);
         try {
             await submitLead(formData);
+            trackLeadSubmit('consultation_form', { activity_type: formData.activityType });
             setSubmitted(true);
             setTimeout(() => {
                 onClose();
@@ -325,18 +332,22 @@ const ConsultationForm = ({ onClose }) => {
 
                 <form onSubmit={handleSubmit} style={{ padding: '0 3rem 2rem' }}>
                     {error && (
-                        <div style={{ 
-                            padding: '1rem', 
-                            backgroundColor: '#fef2f2', 
-                            border: '1px solid #fee2e2', 
-                            borderRadius: '12px', 
-                            color: '#dc2626', 
-                            fontSize: '0.9rem', 
-                            display: 'flex', 
-                            alignItems: 'center', 
-                            gap: '0.75rem', 
-                            marginBottom: '1rem' 
-                        }}>
+                        <div
+                            role="alert"
+                            aria-live="assertive"
+                            style={{ 
+                                padding: '1rem', 
+                                backgroundColor: '#fef2f2', 
+                                border: '1px solid #fee2e2', 
+                                borderRadius: '12px', 
+                                color: '#dc2626', 
+                                fontSize: '0.9rem', 
+                                display: 'flex', 
+                                alignItems: 'center', 
+                                gap: '0.75rem', 
+                                marginBottom: '1rem' 
+                            }}
+                        >
                             <AlertCircle size={18} />
                             <span>{error}</span>
                         </div>
@@ -382,6 +393,39 @@ const ConsultationForm = ({ onClose }) => {
                                 }
                             </select>
                         </div>
+                    </div>
+
+                    {/* Requirement Intent + Rental Preferences */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '1rem', marginBottom: '1.5rem', padding: '1rem', borderRadius: '14px', backgroundColor: '#f8fafc', border: '1px solid #e2e8f0' }}>
+                        <div>
+                            <label style={labelStyles}>Looking To</label>
+                            <select name="intent" value={formData.intent} onChange={handleChange} style={inputStyles}>
+                                <option value="Buy">Buy Property</option>
+                                <option value="Rent">Rent Residential</option>
+                                <option value="Lease">Commercial Lease</option>
+                            </select>
+                        </div>
+                        {['Rent', 'Lease'].includes(formData.intent) && (
+                            <>
+                                <div>
+                                    <label style={labelStyles}>Max Monthly Budget (₹)</label>
+                                    <input type="number" name="preferredRentMax" placeholder="e.g. 40000" value={formData.preferredRentMax} onChange={handleChange} style={inputStyles} />
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Tenant Profile</label>
+                                    <select name="tenantType" value={formData.tenantType} onChange={handleChange} style={inputStyles}>
+                                        <option value="Family">Family</option>
+                                        <option value="Working Professional">Working Professional</option>
+                                        <option value="Company/Corporate">Corporate</option>
+                                        <option value="Bachelor">Bachelor</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label style={labelStyles}>Target Move-In Date</label>
+                                    <input type="date" name="moveInDate" value={formData.moveInDate} onChange={handleChange} style={inputStyles} />
+                                </div>
+                            </>
+                        )}
                     </div>
 
                     {/* Location Section */}
@@ -449,11 +493,18 @@ const ConsultationForm = ({ onClose }) => {
                                         </div>
                                     ) : (
                                         <>
-                                            <img
-                                                src={`https://maps.googleapis.com/maps/api/staticmap?center=30.00,76.85&zoom=13&size=800x200&sensor=false&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'AIzaSyBd2gdMJVt5C_tgYqWoRbBiatzmevYdB9U'}`}
-                                                alt="Map Preview"
-                                                style={{ width: '100%', height: '100%', objectFit: 'cover', opacity: 0.6 }}
-                                            />
+                                            {process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ? (
+                                                <Image
+                                                    src={`https://maps.googleapis.com/maps/api/staticmap?center=30.00,76.85&zoom=13&size=800x200&sensor=false&key=${process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}`}
+                                                    alt="Bharat Properties office location map preview"
+                                                    fill
+                                                    sizes="(max-width: 768px) 100vw, 800px"
+                                                    style={{ objectFit: 'cover', opacity: 0.6 }}
+                                                    loading="lazy"
+                                                />
+                                            ) : (
+                                                <div style={{ position: 'absolute', inset: 0, backgroundColor: '#f1f5f9', opacity: 0.8 }} />
+                                            )}
                                             <div style={{
                                                 position: 'absolute',
                                                 textAlign: 'center',

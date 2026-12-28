@@ -1,38 +1,49 @@
 import { CITY_DATA } from '../data/cityData';
 import { BLOG_DATA } from '../data/blogData';
-import { SITE_URL, citySlug } from '../lib/seo';
 import { fetchProjects, fetchListings } from '../services/crmService';
+import { buildSitemapResult, SITEMAP_LISTING_LIMIT } from '../lib/sitemapBuilder';
 
 export const revalidate = 3600;
 
-const STATIC_ROUTES = [
-    { path: '/', priority: 1, changeFrequency: 'daily' },
-    { path: '/about', priority: 0.7, changeFrequency: 'monthly' },
-    { path: '/blog', priority: 0.6, changeFrequency: 'weekly' },
-    { path: '/calculator', priority: 0.5, changeFrequency: 'yearly' },
-    { path: '/maps', priority: 0.5, changeFrequency: 'monthly' },
-    { path: '/locations', priority: 0.6, changeFrequency: 'yearly' },
-    { path: '/privacy', priority: 0.2, changeFrequency: 'yearly' },
-    { path: '/terms', priority: 0.2, changeFrequency: 'yearly' },
-];
-
-const unique = (items) => {
-    const seen = new Set();
-    return items.filter((item) => {
-        if (!item.slug || seen.has(item.slug)) return false;
-        seen.add(item.slug);
-        return true;
-    });
-};
+let lastValidProjects = [];
+let lastValidListings = [];
 
 export default async function sitemap() {
-    const [projects, listings] = await Promise.all([fetchProjects(), fetchListings()]);
+    const [projectsRes, listingsRes] = await Promise.allSettled([
+        fetchProjects(),
+        fetchListings({ limit: SITEMAP_LISTING_LIMIT }),
+    ]);
 
-    return [
-        ...STATIC_ROUTES.map(({ path, ...rest }) => ({ url: `${SITE_URL}${path === '/' ? '' : path}` || SITE_URL, ...rest })),
-        ...BLOG_DATA.map((b) => ({ url: `${SITE_URL}/blog/${encodeURIComponent(b.id)}`, changeFrequency: 'monthly', priority: 0.6 })),
-        ...CITY_DATA.map((c) => ({ url: `${SITE_URL}/${citySlug(c.name)}`, changeFrequency: 'weekly', priority: 0.8 })),
-        ...unique(projects).map((p) => ({ url: `${SITE_URL}/project/${encodeURIComponent(p.slug)}`, changeFrequency: 'weekly', priority: 0.8 })),
-        ...unique(listings).map((l) => ({ url: `${SITE_URL}/property/${encodeURIComponent(l.slug)}`, changeFrequency: 'weekly', priority: 0.7 })),
-    ];
+    let projects = lastValidProjects;
+    if (projectsRes.status === 'fulfilled' && Array.isArray(projectsRes.value)) {
+        if (projectsRes.value.length > 0 || lastValidProjects.length === 0) {
+            lastValidProjects = projectsRes.value;
+            projects = projectsRes.value;
+        }
+    }
+
+    let listings = lastValidListings;
+    if (listingsRes.status === 'fulfilled' && Array.isArray(listingsRes.value)) {
+        if (listingsRes.value.length > 0 || lastValidListings.length === 0) {
+            lastValidListings = listingsRes.value;
+            listings = listingsRes.value;
+        }
+    }
+
+    const result = buildSitemapResult({
+        projects,
+        listings,
+        cities: CITY_DATA,
+        blogs: BLOG_DATA,
+        listingFetchLimit: SITEMAP_LISTING_LIMIT,
+        rawListingCount: listings.length,
+    });
+
+    if (result.isPotentiallyTruncated) {
+        console.warn(
+            `[sitemap] Upstream listing count (${result.rawListingCount}) reached limit (${SITEMAP_LISTING_LIMIT}); CRM /api/public/listings has no pagination cursor, so sitemap listing coverage may be partial.`
+        );
+    }
+
+    return result.entries;
 }

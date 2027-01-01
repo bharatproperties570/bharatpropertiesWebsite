@@ -134,7 +134,7 @@ export default function OwnerPortalPage() {
                                         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                                             <div>
                                                 <strong style={{ fontSize: '1rem', color: '#0f172a' }}>
-                                                    {m.propertyId?.projectName || 'Property'} {m.propertyId?.block ? `Blk ${m.propertyId.block}` : ''} {m.propertyId?.unitNo || ''}
+                                                    {m.propertyId?.projectName || 'Property'} {m.propertyId?.block ? `Blk ${m.propertyId.block}` : ''} {m.propertyId?.unitNo || ''}{m.floor ? ` · ${m.floor}` : ''}
                                                 </strong>
                                                 <div style={muted}>
                                                     {m.mandateType} · Expected Rent: ₹{Number(m.expectedRent || 0).toLocaleString('en-IN')}/mo · Status: <strong>{m.status}</strong>
@@ -191,7 +191,7 @@ export default function OwnerPortalPage() {
                                         <div>
                                             <strong>{v.tenantSummary?.displayName}</strong> ({v.tenantSummary?.tenantType})
                                             <div style={muted}>
-                                                Proposed Rent: ₹{Number(v.tenantSummary?.proposedRent || 0).toLocaleString('en-IN')}/mo · {v.appliedProperty?.projectName || 'Property'} {v.appliedProperty?.unitNo || ''}
+                                                Proposed Rent: ₹{Number(v.tenantSummary?.proposedRent || 0).toLocaleString('en-IN')}/mo · {v.appliedProperty?.projectName || 'Property'} {v.appliedProperty?.unitNo || ''}{v.appliedProperty?.floor ? ` · ${v.appliedProperty.floor}` : ''}
                                             </div>
                                         </div>
                                         <div style={{ display: 'flex', gap: 8 }}>

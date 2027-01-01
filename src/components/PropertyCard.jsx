@@ -211,9 +211,23 @@ const PropertyCard = ({ property, onClick }) => {
                     </h3>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--color-text-muted)', fontSize: '0.95rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem', color: 'var(--color-text-muted)', fontSize: '0.95rem', flexWrap: 'wrap' }}>
                     <MapPin size={16} />
                     <span>{property.location ? (typeof property.location === 'object' ? property.location.city || 'Unknown' : property.location) : 'Unknown'}</span>
+                    {(property.isRental || property.rentalScope === 'FLOOR_WISE') && property.floor && (
+                        <span style={{
+                            marginLeft: 'auto',
+                            backgroundColor: '#f0fdfa',
+                            color: '#0f766e',
+                            border: '1px solid #99f6e4',
+                            padding: '2px 10px',
+                            borderRadius: '999px',
+                            fontSize: '0.72rem',
+                            fontWeight: 800
+                        }}>
+                            {property.floor}
+                        </span>
+                    )}
                 </div>
 
                 {property.isRental || property.rentalTrust ? (

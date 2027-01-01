@@ -75,10 +75,16 @@ const PropertyOverview = ({ property }) => {
         }
     ];
 
-    // Technical parameters for bottom facts
+    const floorLabel = (property.isRental && property.floor) ? String(property.floor).trim() : (property.rentalScope === 'FLOOR_WISE' && property.floor ? String(property.floor).trim() : '');
     const technicals = [
         { label: 'Unit Number', value: property.unitNo || '-', icon: <Info size={16} /> },
-        { label: 'Floor Level', value: property.technical?.floorNumber ? `${property.technical.floorNumber} of ${property.technical.totalFloors}` : '-', icon: <ArrowUpCircle size={16} /> },
+        {
+            label: 'Floor Level',
+            value: floorLabel || (property.technical?.floorNumber && property.technical.floorNumber !== 'N/A'
+                ? `${property.technical.floorNumber}${property.technical?.totalFloors && property.technical.totalFloors !== 'N/A' ? ` of ${property.technical.totalFloors}` : ''}`
+                : '-'),
+            icon: <ArrowUpCircle size={16} />
+        },
         { label: 'Property Age', value: property.technical?.age ? `${property.technical.age} Years` : 'New', icon: <Clock size={16} /> },
         { label: 'Registration', value: property.technical?.registration || 'Extra', icon: <Landmark size={16} /> }
     ];

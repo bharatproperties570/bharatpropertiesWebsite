@@ -199,7 +199,7 @@ export default function TenantPortalPage() {
                                 <div key={t._id} style={subCard}>
                                     <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
                                         <div>
-                                            <strong>{t.tenancyNumber} · {t.propertyId?.projectName || 'Property'} {t.propertyId?.unitNo || ''}</strong>
+                                            <strong>{t.tenancyNumber} · {t.propertyId?.projectName || 'Property'} {t.propertyId?.unitNo || ''}{t.floor ? ` · ${t.floor}` : ''}</strong>
                                             <div style={muted}>Monthly Rent: ₹{Number(t.monthlyRent || 0).toLocaleString('en-IN')} · Deposit: ₹{Number(t.securityDepositAmount || 0).toLocaleString('en-IN')} · Status: <strong>{t.status}</strong></div>
                                         </div>
                                         {t.status === 'Active' && (
@@ -231,7 +231,7 @@ export default function TenantPortalPage() {
                                         const propId = v.propertyId?._id || v.propertyId;
                                         return (
                                             <div key={v._id} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 0', borderTop: '1px solid #e2e8f0' }}>
-                                                <span>{v.propertyId?.projectName || 'Property'} {v.propertyId?.unitNo || ''} · {v.status}</span>
+                                                <span>{v.propertyId?.projectName || 'Property'} {v.propertyId?.unitNo || ''}{v.floor ? ` · ${v.floor}` : ''} · {v.status}</span>
                                                 <div style={{ display: 'flex', gap: 8 }}>
                                                     <button type="button" onClick={() => runAction(`fb_${v._id}`, () => portalApi.submitVisitFeedback(batch._id, v._id, { rating: 5, interestLevel: 'Hot', remarks: 'Loved the layout' }), '5-Star feedback sent')} style={actionBtn('#2563eb')}>
                                                         Rate 5★ Interested

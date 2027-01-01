@@ -130,7 +130,15 @@ export const mapDealToProperty = (rawDeal) => {
     }
   }
 
-  const rawBuiltupDetails = deal.builtupDetails || deal.inventoryId?.builtupDetails || [];
+  const intent = resolveLookupText(deal.intent, 'Sell');
+  const isRentalIntent = /^(rent|lease)$/i.test(String(intent || '')) || Boolean(deal.rentalTrust);
+  const floorLabel = (isRentalIntent || deal.rentalScope === 'FLOOR_WISE') && deal.floor ? String(deal.floor).trim() : '';
+
+  const allBuiltupRows = deal.builtupDetails || deal.inventoryId?.builtupDetails || [];
+  const scopedBuiltupRows = (floorLabel && Array.isArray(allBuiltupRows))
+    ? allBuiltupRows.filter((row) => row && String(row.floor || '').trim().toLowerCase() === floorLabel.toLowerCase())
+    : allBuiltupRows;
+  const rawBuiltupDetails = (floorLabel && scopedBuiltupRows.length > 0) ? scopedBuiltupRows : (floorLabel ? [] : allBuiltupRows);
   if (Array.isArray(rawBuiltupDetails)) {
     rawBuiltupDetails.forEach((row) => {
       if (row && row.imageUrl) rawImagesList.push(row.imageUrl);
@@ -209,7 +217,6 @@ export const mapDealToProperty = (rawDeal) => {
     ...resolvedVideos.map((url) => ({ type: 'video', url, description: getVideoDescription(url) })),
   ];
 
-  const intent = resolveLookupText(deal.intent, 'Sell');
   const category = resolveLookupText(deal.category);
   const subCat = resolveLookupText(deal.subCategory);
   const propertyType = resolveLookupText(deal.propertyType, 'Residential');
@@ -274,7 +281,6 @@ export const mapDealToProperty = (rawDeal) => {
 
   const unitNo = deal.unitNo || deal.inventoryId?.unitNo || '';
   const statusStr = resolveLookupText(deal.status, 'Available');
-  const isRentalIntent = /^(rent|lease)$/i.test(String(intent || '')) || Boolean(deal.rentalTrust);
   const rawRentOrPrice = deal.rentalTrust?.monthlyRent || deal.price || deal.quotePrice || 0;
   const displayPrice =
     isRentalIntent && Number(rawRentOrPrice || 0) > 0
@@ -288,10 +294,14 @@ export const mapDealToProperty = (rawDeal) => {
     title:
       deal.websiteMetadata?.title ||
       (deal.propertyDetails?.bhk ? `${deal.propertyDetails.bhk} BHK ` : '') +
+        (floorLabel ? `${floorLabel} ` : '') +
         (blockString || propertyType || 'Property') +
         (cleanProjectName ? ` at ${cleanProjectName}` : ''),
-    unitName: deal.websiteMetadata?.title || blockString || cleanProjectName || 'Property',
+    unitName: deal.websiteMetadata?.title || [blockString || cleanProjectName || 'Property', floorLabel].filter(Boolean).join(' · '),
     projectName: cleanProjectName,
+    floor: floorLabel || undefined,
+    rentalScope: deal.rentalScope || undefined,
+    floorBuiltupSummary: deal.floorBuiltupSummary || undefined,
     price: displayPrice,
     isRental: isRentalIntent,
     rentalTrust: deal.rentalTrust || null,
@@ -333,7 +343,7 @@ export const mapDealToProperty = (rawDeal) => {
     construction: furnishingObj,
     coords,
     technical: {
-      floorNumber: deal.propertyDetails?.floorNumber || 'N/A',
+      floorNumber: floorLabel || deal.propertyDetails?.floorNumber || 'N/A',
       totalFloors: deal.propertyDetails?.totalFloors || 'N/A',
       facing: resolveLookupText(deal.propertyDetails?.facing, 'N/A'),
       direction: resolveLookupText(deal.propertyDetails?.direction, 'N/A'),

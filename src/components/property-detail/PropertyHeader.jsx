@@ -158,6 +158,9 @@ const PropertyHeader = ({ property, onBookConsultation }) => {
                                 };
 
                                 const parts = [];
+                                if ((property.isRental || property.rentalScope === 'FLOOR_WISE') && property.floor) {
+                                    parts.push(<span key="flr">{property.floor}</span>);
+                                }
                                 if (property.sqft) {
                                     parts.push(<span key="sz">{property.sqft}</span>);
                                 }

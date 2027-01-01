@@ -214,11 +214,26 @@ export function sanitizePublicListing(raw) {
       }
     : undefined;
 
+  const intentStr = Array.isArray(raw.intent)
+    ? raw.intent.map(pickLookupValue).filter(Boolean).join(', ')
+    : pickLookupValue(raw.intent);
+  const floorStr = sanitizeScalar(raw.floor) !== undefined ? String(sanitizeScalar(raw.floor)).trim() : undefined;
+  const rentalScopeStr = sanitizeScalar(raw.rentalScope) !== undefined ? String(sanitizeScalar(raw.rentalScope)).trim() : undefined;
+  const isFloorScoped = Boolean(
+    rentalScopeStr === 'FLOOR_WISE' ||
+    (floorStr && /^(rent|lease)$/i.test(String(intentStr || '')) && !/^whole/i.test(floorStr))
+  );
+  const filterBuiltupRowsByFloor = (rows) => {
+    const cleanRows = sanitizeBuiltupRows(rows);
+    if (!isFloorScoped || !floorStr || !Array.isArray(cleanRows)) return cleanRows;
+    return cleanRows.filter((row) => row && String(row.floor || '').trim().toLowerCase() === floorStr.toLowerCase());
+  };
+
   const sanitizedInventory = invSource
     ? {
         inventoryImages: sanitizeMediaList(invSource.inventoryImages),
         inventoryVideos: sanitizeMediaList(invSource.inventoryVideos),
-        builtupDetails: sanitizeBuiltupRows(invSource.builtupDetails),
+        builtupDetails: filterBuiltupRowsByFloor(invSource.builtupDetails),
         builtupType: pickLookupValue(invSource.builtupType),
         furnishType: pickLookupValue(invSource.furnishType),
         furnishedItems: Array.isArray(invSource.furnishedItems)
@@ -283,6 +298,18 @@ export function sanitizePublicListing(raw) {
     projectName: pickLookupValue(raw.projectName),
     block: shareLocation ? pickLookupValue(raw.block) : undefined,
     unitNo: sanitizeUnitNumber(raw.unitNo || raw.unitNumber, shareUnitNumber),
+    floor: floorStr,
+    rentalScope: rentalScopeStr,
+    floorBuiltupSummary:
+      raw.floorBuiltupSummary && typeof raw.floorBuiltupSummary === 'object' && !Array.isArray(raw.floorBuiltupSummary)
+        ? {
+            floor: sanitizeScalar(raw.floorBuiltupSummary.floor) !== undefined ? String(sanitizeScalar(raw.floorBuiltupSummary.floor)) : undefined,
+            totalArea: sanitizeScalar(raw.floorBuiltupSummary.totalArea),
+            areaUnit: sanitizeScalar(raw.floorBuiltupSummary.areaUnit) !== undefined ? String(sanitizeScalar(raw.floorBuiltupSummary.areaUnit)) : undefined,
+            rowCount: sanitizeScalar(raw.floorBuiltupSummary.rowCount),
+            clusters: sanitizeStringList(raw.floorBuiltupSummary.clusters, 20),
+          }
+        : undefined,
     unitType: pickLookupValue(raw.unitType),
     propertyType: pickLookupValue(raw.propertyType),
     category: pickLookupValue(raw.category),
@@ -317,7 +344,7 @@ export function sanitizePublicListing(raw) {
     longitude: shareLocation ? sanitizeScalar(raw.longitude) ?? null : null,
     propertyDetails: propDetails,
     unitSpecification: unitSpec,
-    builtupDetails: sanitizeBuiltupRows(raw.builtupDetails),
+    builtupDetails: filterBuiltupRowsByFloor(raw.builtupDetails),
     furnishType: pickLookupValue(raw.furnishType),
     furnishedItems: Array.isArray(raw.furnishedItems)
       ? sanitizeStringList(raw.furnishedItems, 50)
@@ -348,6 +375,8 @@ export function sanitizePublicListing(raw) {
             preferredTenantType: pickLookupValue(raw.rentalTrust.preferredTenantType) || 'Any',
             availableFrom: sanitizeScalar(raw.rentalTrust.availableFrom) ?? null,
             furnishingStatus: pickLookupValue(raw.rentalTrust.furnishingStatus) || null,
+            floor: sanitizeScalar(raw.rentalTrust.floor) ? String(sanitizeScalar(raw.rentalTrust.floor)) : null,
+            rentalScope: sanitizeScalar(raw.rentalTrust.rentalScope) ? String(sanitizeScalar(raw.rentalTrust.rentalScope)) : null,
           }
         : undefined,
     publishedAt: raw.publishedAt,
@@ -491,6 +520,7 @@ export function sanitizePublicAvailableUnit(raw) {
   return {
     id: raw.id ? String(raw.id) : (raw._id ? String(raw._id) : undefined),
     unitNo: sanitizeScalar(raw.unitNo || raw.unitNumber),
+    floor: sanitizeScalar(raw.floor) !== undefined ? String(sanitizeScalar(raw.floor)) : undefined,
     size: sanitizeMeasurement(raw.size),
     price: sanitizeMeasurement(raw.price),
     status: pickLookupValue(raw.status),
